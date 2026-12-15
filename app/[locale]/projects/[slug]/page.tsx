@@ -1,10 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Gallery from "@/components/Gallery";
 import Reveal from "@/components/Reveal";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { getAllProjects, getProject, getProjectSlugs } from "@/lib/projects";
+import { alternates } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -13,6 +15,18 @@ export function generateStaticParams() {
 }
 
 type Params = Promise<{ locale: string; slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale) || !getProjectSlugs().includes(slug)) return {};
+  const p = await getProject(locale, slug);
+  return {
+    title: p.title,
+    description: p.summary,
+    alternates: alternates(locale, `/projects/${slug}/`),
+    openGraph: { type: "article", title: p.title, description: p.summary, images: [{ url: p.cover }] },
+  };
+}
 
 export default async function ProjectPage({ params }: { params: Params }) {
   const { locale, slug } = await params;

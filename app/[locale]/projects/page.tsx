@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProjectGrid from "@/components/ProjectGrid";
 import Reveal from "@/components/Reveal";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getAllProjects, getCategories } from "@/lib/projects";
+import { alternates } from "@/lib/seo";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = getDictionary(locale).projects;
+  return { title: t.title, description: t.intro, alternates: alternates(locale, "/projects/") };
+}
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;

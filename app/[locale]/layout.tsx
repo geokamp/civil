@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fonts } from "@/lib/fonts";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { getProfile } from "@/lib/profile";
+import { alternates, siteUrl } from "@/lib/seo";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ParallaxScroll from "@/components/ParallaxScroll";
@@ -10,6 +12,28 @@ export const dynamicParams = false;
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
+}
+
+const ogLocale = { el: "el_GR", en: "en_US", bg: "bg_BG" } as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = getDictionary(locale).meta;
+  const { name } = getProfile(locale);
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: `${name} · ${t.siteTitle}`, template: `%s · ${name}` },
+    description: t.siteDescription,
+    alternates: alternates(locale, "/"),
+    openGraph: {
+      type: "website",
+      siteName: name,
+      locale: ogLocale[locale],
+      title: `${name} · ${t.siteTitle}`,
+      description: t.siteDescription,
+    },
+  };
 }
 
 export default async function LocaleLayout({
