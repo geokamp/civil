@@ -32,6 +32,7 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
   const [mode, setMode] = useState<Mode>("loading");
   const [build, setBuild] = useState<"playing" | "done">("playing");
   const [reduced, setReduced] = useState(false);
+  const [interactive, setInteractive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,13 +50,15 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
         const { mountScene } = await import("@/components/hero3d/scene");
         if (cancelled) return;
         const isReduced = prefersReducedMotion();
+        const fine = window.matchMedia("(pointer: fine)").matches;
         handleRef.current = mountScene(host, {
           reduced: isReduced,
-          interactive: window.matchMedia("(pointer: fine)").matches,
+          interactive: fine,
           onDone: () => !cancelled && setBuild("done"),
           onFail: fail,
         });
         setReduced(isReduced);
+        setInteractive(fine);
         setMode("3d");
       } catch {
         fail();
@@ -80,6 +83,7 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
         aria-label={alt}
         data-hero-model={mode}
         data-build={build}
+        data-interactive={interactive ? "true" : "false"}
         className="relative aspect-[4/3] w-full overflow-hidden rounded-[3px] bg-paper shadow-[0_30px_60px_-30px_rgba(31,35,40,0.45)] ring-1 ring-graphite/10"
       >
         <div ref={hostRef} className="absolute inset-0" />

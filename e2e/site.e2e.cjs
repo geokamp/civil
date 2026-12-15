@@ -66,6 +66,24 @@ async function distinctColours(page, locator) {
   }, b64);
 }
 const panel = (p) => p.locator("[data-hero-model]");
+// Summed colour difference of sampled pixels between two PNG screenshots (base64), computed in the page.
+async function pixelDiff(page, a64, b64) {
+  return page.evaluate(async ([a64, b64]) => {
+    const load = async (b) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob());
+      const c = new OffscreenCanvas(img.width, img.height);
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      return g.getImageData(0, 0, img.width, img.height).data;
+    };
+    const [a, b] = [await load(a64), await load(b64)];
+    let n = 0;
+    for (let i = 0; i < Math.min(a.length, b.length); i += 16) {
+      n += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+    }
+    return n;
+  }, [a64, b64]);
+}
 const shot = async (p) => (await panel(p).screenshot()).toString("base64");
 async function waitAttr(p, name, value, timeout = 10000) {
   await p.waitForSelector(`[data-hero-model][${name}="${value}"]`, { timeout });
@@ -322,6 +340,116 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     await p.route((u) => chunks.some((n) => u.pathname.endsWith(n)), (r) => r.abort());
     await p.goto(`${BASE}/en/`);
     await waitAttr(p, "data-hero-model", "fallback");
+    await c.close();
+  });
+
+  await check("desktop: dragging the model rotates it", async () => {
+    // Fake clock: the sway only advances when we say so, so only the drag can move the model.
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await c.newPage();
+    await p.clock.install();
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "3d");
+    await p.clock.runFor(7000);
+    await waitAttr(p, "data-build", "done", 5000);
+    await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 100);
+    const box = await panel(p).boundingBox();
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    await p.mouse.move(cx, cy);
+    await p.clock.runFor(17);
+    const a = await shot(p);
+    await p.clock.runFor(17);
+    const noise = await pixelDiff(p, a, await shot(p));
+    await p.mouse.down();
+    await p.mouse.move(cx + 200, cy, { steps: 10 });
+    await p.mouse.up();
+    await p.clock.runFor(17);
+    const moved = await pixelDiff(p, a, await shot(p));
+    assert(moved > 5 * noise + 1000, `drag changed ${moved} (noise ${noise})`);
+    await c.close();
+  });
+
+  await check("touch: no drag, no auto-rotate, page still scrolls", async () => {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/en/`);
+    await panel(p).scrollIntoViewIfNeeded();
+    await waitAttr(p, "data-build", "done", 12000);
+    assert((await panel(p).getAttribute("data-interactive")) === "false", "interactive on touch");
+    const a = await shot(p);
+    await p.waitForTimeout(1500);
+    assert(a === (await shot(p)), "model moved on touch");
+    const box = await panel(p).boundingBox();
+    await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    const before = await p.evaluate(() => window.scrollY);
+    await p.mouse.move(box.x + box.width / 2, 200);
+    await p.mouse.wheel(0, 400);
+    await p.waitForTimeout(300);
+    assert((await p.evaluate(() => window.scrollY)) > before, "page did not scroll");
+    await c.close();
+  });
+
+  await check("replay mid-build restarts once", async () => {
+    const before = errors.length;
+    await page.goto(`${BASE}/en/`);
+    await waitAttr(page, "data-hero-model", "3d");
+    const replay = page.locator("figure button", { hasText: /replay/i });
+    await page.waitForTimeout(1000);
+    await replay.click();
+    await page.waitForTimeout(200);
+    await replay.click();
+    const t0 = Date.now();
+    assert((await panel(page).getAttribute("data-build")) === "playing", "not playing after replay");
+    await waitAttr(page, "data-build", "done", 9000);
+    const took = Date.now() - t0;
+    assert(took > 4500, `build finished ${took} ms after replay: it did not restart from zero`);
+    assert(errors.length === before, errors.slice(before).join("; "));
+  });
+
+  await check("language switches dispose the 3D renderer", async () => {
+    const msgs = [];
+    const onMsg = (m) => msgs.push(m.text());
+    page.on("console", onMsg);
+    await page.goto(`${BASE}/el/`);
+    await waitAttr(page, "data-hero-model", "3d");
+    for (const l of ["en", "bg", "el", "en", "bg"]) {
+      await page.locator(`header a[hreflang="${l}"]`).first().click();
+      await page.waitForURL(`${BASE}/${l}/`, { timeout: 5000 });
+      await waitAttr(page, "data-hero-model", "3d");
+    }
+    page.off("console", onMsg);
+    const bad = msgs.filter((t) => /too many active webgl contexts/i.test(t));
+    assert(bad.length === 0, bad[0]);
+    const canvases = await page.evaluate(() => document.querySelectorAll("canvas").length);
+    assert(canvases === 1, `${canvases} canvases`);
+  });
+
+  await check("lost WebGL context falls back to the flat house", async () => {
+    await page.goto(`${BASE}/en/`);
+    await waitAttr(page, "data-hero-model", "3d");
+    await page.evaluate(() => {
+      const cv = document.querySelector("[data-hero-model] canvas");
+      const gl = cv.getContext("webgl2") || cv.getContext("webgl");
+      gl.getExtension("WEBGL_lose_context").loseContext();
+    });
+    await waitAttr(page, "data-hero-model", "fallback", 5000);
+  });
+
+  await check("phone: canvas fits the 4:3 panel", async () => {
+    const c = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "3d");
+    const [cv, pn] = await p.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect();
+      const host = document.querySelector("[data-hero-model]");
+      return [r(host.querySelector("canvas")), r(host)].map((b) => ({ w: b.width, h: b.height }));
+    });
+    assert(Math.abs(cv.w - pn.w) <= 1 && Math.abs(cv.h - pn.h) <= 1, `canvas ${cv.w}x${cv.h} vs panel ${pn.w}x${pn.h}`);
+    assert(Math.abs(cv.h / cv.w - 0.75) <= 0.01, `ratio ${cv.h / cv.w}`);
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert(!overflow, "horizontal overflow");
     await c.close();
   });
 

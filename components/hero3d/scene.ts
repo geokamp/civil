@@ -54,6 +54,8 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   let inView = false;
   let doneSent = false;
   let dragOffset = 0;
+  // Touch devices: no sway, so once built the picture is final and the loop can rest.
+  let idle = false;
 
   const render = () => renderer.render(scene, camera);
 
@@ -63,7 +65,13 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
     const s = buildState(ms);
     house.apply(s);
     sun.shadow.intensity += ((s.shadows ? 1 : 0) - sun.shadow.intensity) * 0.06;
-    house.group.rotation.y = swayAngle(ms - BUILD_MS) + dragOffset;
+    house.group.rotation.y = (opts.interactive ? swayAngle(ms - BUILD_MS) : 0) + dragOffset;
+    if (s.done && !opts.interactive) {
+      sun.shadow.intensity = 1;
+      idle = true;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
     render();
     if (s.done && !doneSent) {
       doneSent = true;
@@ -73,7 +81,7 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
 
   const running = () => raf !== 0;
   const start = () => {
-    if (running() || opts.reduced) return;
+    if (running() || opts.reduced || idle) return;
     clock.resume();
     raf = requestAnimationFrame(frame);
   };
@@ -109,6 +117,35 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   io.observe(host);
   document.addEventListener("visibilitychange", sync);
 
+  // Drag to rotate: fine pointers only. Touch keeps the default touch-action, so the page scrolls.
+  let dragX: number | null = null;
+  const onDown = (e: PointerEvent) => {
+    dragX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  };
+  const onMove = (e: PointerEvent) => {
+    if (dragX === null) return;
+    dragOffset = Math.min(1, Math.max(-1, dragOffset + (e.clientX - dragX) * 0.01));
+    dragX = e.clientX;
+    if (!running()) {
+      house.group.rotation.y = dragOffset;
+      render();
+    }
+  };
+  const onUp = (e: PointerEvent) => {
+    dragX = null;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    canvas.style.cursor = "grab";
+  };
+  if (opts.interactive) {
+    canvas.style.cursor = "grab";
+    canvas.addEventListener("pointerdown", onDown);
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onUp);
+  }
+
   const onLost = (e: Event) => {
     e.preventDefault();
     opts.onFail();
@@ -129,6 +166,7 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
     replay() {
       if (opts.reduced) return;
       clock.reset();
+      idle = false;
       doneSent = false;
       dragOffset = 0;
       sun.shadow.intensity = 0;
@@ -140,6 +178,10 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
       canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onUp);
       house.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
