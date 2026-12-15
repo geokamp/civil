@@ -154,6 +154,57 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     await ctx2.close();
   });
 
+  await check("lightbox closes when clicking the dark area", async () => {
+    await page.goto(`${BASE}/en/projects/bridge-rehab/`);
+    const thumb = page.locator("[data-gallery-thumb]").nth(0);
+    await thumb.scrollIntoViewIfNeeded();
+    await thumb.click();
+    await page.mouse.click(12, 790);
+    await page.waitForTimeout(150);
+    assert(!(await page.evaluate(() => document.querySelector("dialog").open)), "dialog still open");
+  });
+
+  await check("no block elements inside buttons", async () => {
+    for (const p of ["/en/", "/en/projects/bridge-rehab/"]) {
+      await page.goto(BASE + p);
+      const n = await page.evaluate(() => document.querySelectorAll("button div, button p, button h3").length);
+      assert(n === 0, `${p}: ${n}`);
+    }
+  });
+
+  await check("counters never show the final number before counting", async () => {
+    await page.goto(`${BASE}/en/`);
+    await page.waitForTimeout(300);
+    const first = await page.evaluate(async () => {
+      const dd = document.querySelectorAll("#about dd")[1];
+      const vis = (el) => { let o = 1; for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+      // Bring the counter just below the fold, then scroll it in slowly, as a reader would.
+      window.scrollTo(0, dd.getBoundingClientRect().top + window.scrollY - window.innerHeight + 5);
+      await new Promise((r) => setTimeout(r, 200));
+      for (let i = 0; i < 400; i++) {
+        window.scrollBy(0, 2);
+        await new Promise((r) => requestAnimationFrame(r));
+        if (vis(dd) > 0.3) return dd.textContent;
+      }
+      return "never visible";
+    });
+    assert(first !== "60+" && first !== "never visible", `first visible value ${first}`);
+  });
+
+  await check("footer year follows the visitor's clock", async () => {
+    const ctx3 = await browser.newContext();
+    await ctx3.addInitScript(() => {
+      const Real = Date;
+      Date = class extends Real { constructor(...a) { super(...(a.length ? a : [Real.UTC(2031, 0, 2)])); } static now() { return Real.UTC(2031, 0, 2); } };
+    });
+    const q = await ctx3.newPage();
+    await q.goto(`${BASE}/en/`);
+    await q.waitForTimeout(800);
+    const text = await q.locator("footer").innerText();
+    assert(text.includes("2031"), "footer year not updated");
+    await ctx3.close();
+  });
+
   const mobile = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: "reduce" });
   const m = await mobile.newPage();
   await check("no horizontal scroll at 375px", async () => {
@@ -162,6 +213,16 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
       const over = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert(over <= 0, `${p} overflows by ${over}px`);
     }
+  });
+
+  await check("mobile menu: focus moves in, Esc closes and returns focus", async () => {
+    await m.goto(`${BASE}/en/`);
+    const toggle = m.locator('button[aria-controls="mobile-menu"]');
+    await toggle.click();
+    assert(await m.evaluate(() => !!document.activeElement?.closest("#mobile-menu")), "focus not in menu");
+    await m.keyboard.press("Escape");
+    assert((await m.locator("#mobile-menu").count()) === 0, "menu still open");
+    assert(await toggle.evaluate((el) => el === document.activeElement), "focus not returned");
   });
 
   await check("reduced motion: house finished and content visible at once", async () => {

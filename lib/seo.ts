@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { defaultLocale, locales, type Locale } from "@/lib/i18n";
+import { resolveSiteUrl } from "@/lib/site-url";
 
 /** The public address of the site. Set NEXT_PUBLIC_SITE_URL when deploying. */
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://example.com").replace(/\/+$/, "");
+export const siteUrl = resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL }).url;
 
 export function absoluteUrl(path: string): string {
   return siteUrl + "/" + path.replace(/^\/+/, "");

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
 import type { Dictionary, Locale } from "@/lib/i18n";
@@ -10,6 +10,21 @@ type Props = { locale: Locale; name: string; t: Dictionary["nav"] };
 
 export default function Header({ locale, name, t }: Props) {
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // Open: move focus to the first link. Esc: close and hand focus back to the toggle.
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLElement>("a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   const home = `/${locale}/`;
   const links = [
@@ -40,6 +55,7 @@ export default function Header({ locale, name, t }: Props) {
           <LanguageSwitcher locale={locale} label={t.language} />
         </div>
         <button
+          ref={toggle}
           type="button"
           className="-mr-2 p-2 text-sm font-medium md:hidden"
           aria-expanded={open}
@@ -50,7 +66,7 @@ export default function Header({ locale, name, t }: Props) {
         </button>
       </div>
       {open && (
-        <div id="mobile-menu" className="border-t border-line px-5 pb-6 pt-2 md:hidden">
+        <div ref={menu} id="mobile-menu" className="border-t border-line px-5 pb-6 pt-2 md:hidden">
           <nav aria-label={t.menu}>
             <ul className="divide-y divide-line">
               {links.map((l) => (

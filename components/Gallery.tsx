@@ -53,7 +53,7 @@ export default function Gallery({ images, title, labels }: Props) {
               className="group block w-full"
               data-gallery-thumb
             >
-              <Reveal variant="blueprint" delay={i * 100} className="aspect-[4/3] bg-blueprint-soft">
+              <Reveal as="span" variant="blueprint" delay={i * 100} className="block aspect-[4/3] bg-blueprint-soft">
                 <img
                   src={src}
                   alt=""
@@ -81,7 +81,10 @@ export default function Gallery({ images, title, labels }: Props) {
               {labels.close}
             </button>
           </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-5 pb-8 sm:px-20">
+          <div
+            className="relative flex min-h-0 flex-1 items-center justify-center px-5 pb-8 sm:px-20"
+            onClick={(e) => e.target === e.currentTarget && close()}
+          >
             <img src={images[index]} alt={`${title} ${index + 1}`} className="max-h-full max-w-full object-contain" data-gallery-image />
             <button
               type="button"

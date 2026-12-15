@@ -1,4 +1,5 @@
 import Logo from "@/components/Logo";
+import Year from "@/components/Year";
 import type { Dictionary } from "@/lib/i18n";
 
 type Props = { name: string; t: Dictionary["footer"]; children?: React.ReactNode };
@@ -12,7 +13,7 @@ export default function Footer({ name, t, children }: Props) {
           {children}
         </div>
         <p>
-          © {new Date().getFullYear()} {name}. {t.rights}
+          © <Year /> {name}. {t.rights}
         </p>
       </div>
     </footer>

@@ -5,7 +5,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 
 type Variant = "rise" | "line" | "blueprint";
 type Props = {
-  as?: "div" | "li" | "p" | "h2" | "h3" | "section" | "dl";
+  as?: "div" | "span" | "li" | "p" | "h2" | "h3" | "section" | "dl";
   variant?: Variant;
   /** Stagger delay in milliseconds. */
   delay?: number;
