@@ -7,6 +7,7 @@ import { alternates, siteUrl } from "@/lib/seo";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ParallaxScroll from "@/components/ParallaxScroll";
+import JsFlag, { jsFlagScript } from "@/components/JsFlag";
 
 export const dynamicParams = false;
 
@@ -51,12 +52,13 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={fonts} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: jsFlagScript }} />
       </head>
       <body className="min-h-dvh flex flex-col">
         <Header locale={locale} name={profile.name} t={t.nav} />
         <div className="flex-1">{children}</div>
         <ParallaxScroll />
+        <JsFlag />
         <Footer name={profile.name} t={t.footer}>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li><a href={`mailto:${profile.email}`} className="hover:text-graphite">{profile.email}</a></li>

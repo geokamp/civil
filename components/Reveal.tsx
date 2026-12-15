@@ -15,7 +15,8 @@ type Props = {
 
 /**
  * Plays its entrance once, the first time it scrolls into view.
- * Hidden styles apply only under html.js, so the content stays visible without JavaScript.
+ * Hidden styles apply only under html.js, which JsFlag removes if the app fails to start,
+ * so the content never stays hidden.
  */
 export default function Reveal({ as = "div", variant = "rise", delay = 0, className = "", children }: Props) {
   const ref = useRef<HTMLElement>(null);

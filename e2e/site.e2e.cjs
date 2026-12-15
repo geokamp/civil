@@ -131,6 +131,29 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     assert(clip === "none" || (clip.startsWith("inset") && nums.every((n) => n === 0)), `clip ${clip}`);
   });
 
+  await check("scroll animations keep working after a language switch", async () => {
+    await page.goto(`${BASE}/el/`);
+    await page.locator('header a[hreflang="en"]').first().click();
+    await page.waitForURL(`${BASE}/en/`, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    assert(await page.evaluate(() => document.documentElement.classList.contains("js")), "html.js lost after switch");
+  });
+
+  await check("content becomes visible when the scripts fail to load", async () => {
+    const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx2.route("**/_next/static/**/*.js", (r) => r.abort());
+    const q = await ctx2.newPage();
+    await q.goto(`${BASE}/en/projects/bridge-rehab/`);
+    await q.waitForTimeout(5500);
+    const op = await q.locator("h1").evaluate((el) => {
+      let o = 1;
+      for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+      return o;
+    });
+    assert(op > 0.99, `h1 opacity ${op}`);
+    await ctx2.close();
+  });
+
   const mobile = await browser.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: "reduce" });
   const m = await mobile.newPage();
   await check("no horizontal scroll at 375px", async () => {
