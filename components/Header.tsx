@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Logo from "@/components/Logo";
 import type { Dictionary, Locale } from "@/lib/i18n";
 
 type Props = { locale: Locale; name: string; t: Dictionary["nav"] };
@@ -21,8 +22,8 @@ export default function Header({ locale, name, t }: Props) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-concrete/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-        <Link href={home} className="font-display text-base font-semibold tracking-tight">
-          {name}
+        <Link href={home} aria-label={name} className="-my-1 block text-graphite transition-colors hover:text-blueprint">
+          <Logo className="h-10 w-auto sm:h-11" />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
           <nav aria-label={t.menu}>

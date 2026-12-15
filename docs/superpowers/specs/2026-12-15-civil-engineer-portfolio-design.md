@@ -58,3 +58,6 @@ The user found the first build "too plain / static" and asked for scroll animati
 - **Scroll animations** (each plays once on entering the viewport): headings and text fade and rise, list rows stagger, numeric facts count up, service divider lines draw, project images show as a blueprint and then wipe into the image, and the hero grid has a slight parallax.
 - **Depth:** a subtle paper texture, alternating section tones, bigger project images.
 - No animation library: IntersectionObserver plus CSS.
+
+## Change 2 (2026-12-15): client logo
+The user supplied the logo: a stacked-roof mark with "ΤΕΧΝΙΚΟ ΓΡΑΦΕΙΟ / ENGINEERING OFFICE". It was traced to vector (currentColor) in `components/Logo.tsx`. The full logo replaces the text name in the header and appears in the footer; the mark alone is the favicon. Brand files are in `public/brand/`. The logo is the same in all three languages.
