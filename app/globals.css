@@ -18,6 +18,7 @@ html {
 }
 
 body {
+  position: relative;
   background: var(--color-concrete);
   color: var(--color-graphite);
   font-family: var(--font-sans);
@@ -29,6 +30,18 @@ body {
 
 p {
   hyphens: auto;
+}
+
+/* Paper grain over the whole page, for a little material depth. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.45 0 0 0 0 0.43 0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 :focus-visible {
@@ -150,5 +163,70 @@ p {
     0% { left: 0; opacity: 1; }
     92% { opacity: 1; }
     100% { left: 100%; opacity: 0; }
+  }
+
+  /* Scroll reveals. Hidden states apply only with JS (html.js), and only until [data-revealed]. */
+  .reveal-rise {
+    transition:
+      opacity 800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+      transform 800ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+  }
+  .js .reveal-rise:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  .reveal-line {
+    position: relative;
+    transition:
+      opacity 700ms ease var(--d, 0ms),
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+  }
+  .reveal-line::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--color-line);
+    transform-origin: left;
+    transition: transform 1000ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms);
+  }
+  .js .reveal-line:not([data-revealed]) {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .js .reveal-line:not([data-revealed])::before {
+    transform: scaleX(0);
+  }
+
+  /* Images arrive as a blueprint that wipes away to show the picture. */
+  .reveal-blueprint {
+    position: relative;
+    overflow: hidden;
+  }
+  .reveal-blueprint > img {
+    transition: transform 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+  }
+  .reveal-blueprint::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: var(--color-blueprint);
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.14) 1px, transparent 1px);
+    background-size: 24px 24px;
+    clip-path: inset(0 0 0 100%);
+    transition: clip-path 1100ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--d, 0ms) + 150ms);
+  }
+  .js .reveal-blueprint:not([data-revealed])::after {
+    clip-path: inset(0 0 0 0);
+    transition: none;
+  }
+  .js .reveal-blueprint:not([data-revealed]) > img {
+    transform: scale(1.06);
   }
 }
