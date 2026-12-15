@@ -51,3 +51,10 @@ Exact spacing and type scale, accent shade, card and gallery styling, the micro-
 
 ## Next step after approval
 Invoke `superpowers:writing-plans` to turn this design into a step-by-step implementation plan.
+
+## Change 1 (approved 2026-12-15): motion and depth
+The user found the first build "too plain / static" and asked for scroll animations and a hero animation of a blueprint turning into a house. This replaces the earlier "only small fade-in motion" rule.
+- **Hero:** two columns (text left; on mobile, the drawing goes below the text). A drawing panel plays once on load, in about 4s: a blueprint sheet with a grid fades in → white lines draw the front view of a house (ground, walls, pitched roof, windows, door, dimension lines) → a sweep moves left to right and turns it into a colour vector illustration (sky, plaster walls, roof tiles, shutters, glass, shadow, tree), keeping faint plan lines. A "Replay" button restarts it. Under `prefers-reduced-motion`, the finished house shows immediately.
+- **Scroll animations** (each plays once on entering the viewport): headings and text fade and rise, list rows stagger, numeric facts count up, service divider lines draw, project images show as a blueprint and then wipe into the image, and the hero grid has a slight parallax.
+- **Depth:** a subtle paper texture, alternating section tones, bigger project images.
+- No animation library: IntersectionObserver plus CSS.

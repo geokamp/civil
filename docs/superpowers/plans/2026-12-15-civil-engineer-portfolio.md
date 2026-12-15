@@ -199,3 +199,39 @@ expect(() => getAllProjects("en", FIX_BADFM)).toThrow(/year/);           // miss
   - It saves screenshots (deviceScaleFactor 2) of home and project pages at desktop and mobile sizes to the scratchpad.
 - [ ] **Step 4:** Run `npm test && npm run lint && npm run typecheck && npm run build && node e2e/site.spec.mjs`. Expected: all pass. Review the screenshots by eye for Greek and Cyrillic rendering and visual polish, and fix anything found.
 - [ ] **Step 5:** Commit: `feat: SEO, README and e2e checks`.
+
+---
+
+## Change 1 tasks (spec "Change 1"). Execution order: 8, 9, then 5, 6, 7.
+
+### Task 8: Hero blueprint-to-house animation
+
+**Files:**
+- Create: `components/HeroHouse.tsx` (client), `lib/motion.ts`
+- Modify: `components/Hero.tsx`, `app/globals.css`, `messages/*.json` (`hero.replay`, `hero.drawingAlt`)
+- Test: `lib/__tests__/motion.test.ts`
+
+**Interfaces:**
+- Produces: `prefersReducedMotion(): boolean` (SSR-safe, false on the server); `<HeroHouse replayLabel={string} alt={string} />`
+
+- [ ] **Step 1:** Test `prefersReducedMotion()` returns false when `window` is undefined, and true when `matchMedia` reports `reduce`. Run it and see it fail, then implement and see it pass.
+- [ ] **Step 2:** Build HeroHouse as an inline SVG (viewBox 800×600) with these phases, driven by CSS classes on a `data-phase` attribute: `sheet` → `draw` (stroke-dashoffset via `pathLength=1`) → `build` (a clip-path rect sweeping 0→100% width over the colour layer) → `done`. Under reduced motion, render with `done` immediately. Replay resets the phase.
+- [ ] **Step 3:** Hero becomes two columns at lg (text 6/12, drawing 6/12); on mobile the drawing goes under the text.
+- [ ] **Step 4:** `npm test && npm run build && npm run lint && npm run typecheck` all pass. Take Playwright screenshots at 300ms, 2s and 5s, plus one with reduced motion, and check by eye that the drawing ends as a coloured house. Commit.
+
+### Task 9: Scroll animations and depth
+
+**Files:**
+- Create: `components/Reveal.tsx` (client), `components/CountUp.tsx` (client), `lib/count.ts`
+- Modify: `components/{About,Services,Section,Hero}.tsx`, `app/globals.css`
+- Test: `lib/__tests__/count.test.ts`
+
+**Interfaces:**
+- Produces: `parseCount(s: string): { value: number; prefix: string; suffix: string } | null`; `<Reveal as? delay? className?>`, which adds `data-revealed` once in view (IntersectionObserver, threshold 0.15, unobserves after the first reveal; reveals immediately under reduced motion or with no IntersectionObserver); `<CountUp text={string} />`, which animates when `parseCount` succeeds and otherwise renders the text.
+- CSS: `.reveal` (fade and rise 24px), `.reveal-line` (scaleX 0→1), `.reveal-blueprint` (the image starts behind a blueprint overlay that wipes away), all keyed on `[data-revealed]`. The stagger is set with a `--d` custom property. With JS off, content stays visible (hidden styles only apply under `html.js`).
+
+- [ ] **Step 1:** Tests: `parseCount("60+")` → `{value:60,prefix:"",suffix:"+"}`; `parseCount("15")` → value 15; `parseCount("TEE")` and `parseCount("КИИП")` → null. Run them and see them fail, then implement and see them pass.
+- [ ] **Step 2:** Build Reveal and CountUp. Add `html.js` via an inline script in the layout. Apply them to section headings, bio paragraphs, fact cells (with CountUp), service rows (with a line draw), and the contact heading. Add a hero grid parallax (a translateY tied to scroll, rAF, disabled under reduced motion). Add the paper texture (an SVG noise data-URI at low opacity) and alternate section tones (About on concrete, Services on paper).
+- [ ] **Step 3:** Run `npm test && npm run build && npm run lint && npm run typecheck`. Screenshot a scrolled page and check that the content is visible after scrolling and nothing is stuck hidden. Commit.
+
+Task 5 uses `.reveal-blueprint` on project card images, and Task 7's e2e adds a check: after scrolling to the bottom, every `.reveal` element has `data-revealed`.
