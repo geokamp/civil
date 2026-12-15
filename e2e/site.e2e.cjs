@@ -453,6 +453,28 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     await c.close();
   });
 
+  await check("blueprint sheet fades out when the 3D model appears", async () => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await c.addInitScript(() => {
+      window.__fade = null;
+      new MutationObserver(() => {
+        const el = document.querySelector('[data-hero-model="3d"]');
+        if (!el || window.__fade) return;
+        window.__fade = "pending";
+        setTimeout(() => {
+          const svg = el.querySelector(".house-sheet");
+          window.__fade = svg ? Number(getComputedStyle(svg.parentElement).opacity) : -1;
+        }, 200);
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-hero-model"] });
+    });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/en/`);
+    await p.waitForFunction(() => typeof window.__fade === "number", null, { timeout: 10000 });
+    const o = await p.evaluate(() => window.__fade);
+    assert(o > 0.05 && o < 0.99, `sheet opacity 200 ms after 3D appeared: ${o} (-1 = removed at once)`);
+    await c.close();
+  });
+
   if (SHOTS) {
     const d = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });

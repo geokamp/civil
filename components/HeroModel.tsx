@@ -91,7 +91,7 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${mode === "loading" ? "opacity-100" : "opacity-0"}`}
         >
-          {mode !== "3d" && <BlueprintSheet />}
+          {mode !== "fallback" && <BlueprintSheet />}
         </div>
         {mode === "fallback" && <ColourHouse />}
       </div>
