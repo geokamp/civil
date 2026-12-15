@@ -11,7 +11,10 @@
   "hero": {
     "ctaProjects": "View projects",
     "ctaContact": "Get in touch",
-    "available": "Available for new projects"
+    "available": "Available for new projects",
+    "replay": "Replay",
+    "drawingAlt": "Animated drawing: a blueprint of a two-storey house turns into an illustration of the finished house.",
+    "drawingCaption": "From the drawing to the finished building."
   },
   "about": {
     "title": "About"
