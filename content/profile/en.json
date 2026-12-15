@@ -1,0 +1,25 @@
+{
+  "name": "Georgios Papadopoulos",
+  "title": "Civil Engineer",
+  "tagline": "I design and supervise buildings and infrastructure across Northern Greece and Bulgaria, from the first calculation to the final inspection.",
+  "location": "Thessaloniki & Sofia",
+  "bio": [
+    "I am a civil engineer with fifteen years of practice in structural design and construction supervision. I studied at the Aristotle University of Thessaloniki and completed my master’s in earthquake engineering in Sofia.",
+    "Most of my work is residential and public buildings, seismic retrofits of older structures, and small infrastructure for municipalities. I stay involved from the structural study through to the site, so what gets built is what was designed.",
+    "I work in Greek, English and Bulgarian, and regularly take on projects for clients on both sides of the border."
+  ],
+  "facts": [
+    { "value": "15", "label": "years in practice" },
+    { "value": "60+", "label": "completed projects" },
+    { "value": "TEE", "label": "Licensed member, Technical Chamber of Greece" },
+    { "value": "KIIP", "label": "Member, Bulgarian Chamber of Engineers in Investment Design" }
+  ],
+  "services": [
+    { "title": "Structural design", "description": "Reinforced concrete, steel and masonry structures, designed to current Eurocodes and checked for seismic loads." },
+    { "title": "Construction supervision", "description": "Regular site visits, inspections at each critical stage, and clear reports for owners and authorities." },
+    { "title": "Building permits", "description": "Complete permit files, coordination with architects and the planning office, until the permit is issued." },
+    { "title": "Seismic assessment and retrofit", "description": "Assessment of existing buildings and strengthening designs that keep them in use." },
+    { "title": "Renovations", "description": "Structural checks and design for changes to existing buildings, from openings in load-bearing walls to new floors." },
+    { "title": "Technical reports", "description": "Condition surveys, expert opinions and technical due diligence for buyers and lenders." }
+  ]
+}

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { fonts } from "@/lib/fonts";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
+import { getProfile } from "@/lib/profile";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
@@ -20,14 +21,20 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
-  const name = t.meta.siteTitle;
+  const profile = getProfile(locale);
 
   return (
     <html lang={locale} className={fonts}>
       <body className="min-h-dvh flex flex-col">
-        <Header locale={locale} name={name} t={t.nav} />
+        <Header locale={locale} name={profile.name} t={t.nav} />
         <div className="flex-1">{children}</div>
-        <Footer name={name} t={t.footer} />
+        <Footer name={profile.name} t={t.footer}>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            <li><a href={`mailto:${profile.email}`} className="hover:text-graphite">{profile.email}</a></li>
+            <li><a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="hover:text-graphite">{profile.phone}</a></li>
+            <li><a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-graphite">{t.contact.linkedin}</a></li>
+          </ul>
+        </Footer>
       </body>
     </html>
   );

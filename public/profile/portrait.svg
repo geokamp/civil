@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-label="Portrait placeholder">
+  <rect width="480" height="600" fill="#d9dbd6"/>
+  <g stroke="#c4c7c1" stroke-width="1">
+    <path d="M0 150h480M0 300h480M0 450h480M120 0v600M240 0v600M360 0v600"/>
+  </g>
+  <circle cx="240" cy="235" r="92" fill="#b9bdb6"/>
+  <path d="M70 600c10-140 80-215 170-215s160 75 170 215z" fill="#b9bdb6"/>
+</svg>

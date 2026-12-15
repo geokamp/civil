@@ -1,0 +1,35 @@
+/* eslint-disable @next/next/no-img-element */
+import Section from "@/components/Section";
+import type { Dictionary } from "@/lib/i18n";
+import type { Profile } from "@/lib/profile";
+
+export default function About({ profile, t }: { profile: Profile; t: Dictionary["about"] }) {
+  return (
+    <Section id="about" title={t.title}>
+      <div className="grid gap-10 lg:grid-cols-9">
+        <img
+          src={profile.photo}
+          alt={profile.name}
+          width={480}
+          height={600}
+          className="aspect-[4/5] w-full max-w-xs object-cover lg:col-span-3"
+        />
+        <div className="space-y-5 text-lg leading-relaxed lg:col-span-6">
+          {profile.bio.map((p, i) => (
+            <p key={i} className={i === 0 ? "text-graphite" : "text-steel"}>
+              {p}
+            </p>
+          ))}
+        </div>
+      </div>
+      <dl className="mt-16 grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2">
+        {profile.facts.map((f) => (
+          <div key={f.label} className="flex items-baseline gap-5 bg-concrete p-6">
+            <dt className="order-2 text-steel">{f.label}</dt>
+            <dd className="order-1 min-w-16 whitespace-nowrap font-display text-3xl font-medium text-blueprint">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  );
+}

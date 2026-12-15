@@ -1,3 +1,23 @@
-export default function Home() {
-  return <main id="top" />;
+import { notFound } from "next/navigation";
+import Hero from "@/components/Hero";
+import About from "@/components/About";
+import Services from "@/components/Services";
+import Contact from "@/components/Contact";
+import { getDictionary, isLocale } from "@/lib/i18n";
+import { getProfile } from "@/lib/profile";
+
+export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const t = getDictionary(locale);
+  const profile = getProfile(locale);
+
+  return (
+    <main>
+      <Hero locale={locale} profile={profile} t={t.hero} />
+      <About profile={profile} t={t.about} />
+      <Services profile={profile} t={t.services} />
+      <Contact profile={profile} t={t.contact} />
+    </main>
+  );
 }
