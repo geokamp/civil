@@ -74,5 +74,5 @@ NEXT_PUBLIC_SITE_URL=https://www.your-domain.gr npm run build
 
 - `app/[locale]/` holds the pages, generated for `el`, `en` and `bg`. `/` redirects to `/el/`.
 - `lib/projects.ts` reads and checks the project files; `lib/profile.ts` reads the profile; `lib/i18n.ts` handles the languages and the language switcher.
-- `components/HeroHouse.tsx` is the hero animation, in which a blueprint turns into a house. Its timing lives in `app/globals.css` (`.house-*`).
+- The hero is a live three.js model that builds itself: plan, concrete frame, walls, roof. The house's dimensions and colours sit at the top of `components/hero3d/house.ts`, and the build timing is in `lib/build-timeline.ts`. When a browser can't show 3D, the flat drawing from `components/HeroHouse.tsx` shows instead.
 - `components/Reveal.tsx` and the `.reveal-*` styles run the scroll animations. Visitors who turned off animations in their system settings see everything at once.
