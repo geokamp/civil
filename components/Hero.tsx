@@ -1,5 +1,5 @@
 import Link from "next/link";
-import HeroHouse from "@/components/HeroHouse";
+import HeroModel from "@/components/HeroModel";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import type { Profile } from "@/lib/profile";
 
@@ -75,7 +75,7 @@ export default function Hero({ locale, profile, t }: Props) {
             </p>
           </div>
           <div className="lg:pl-6 lg:pr-8">
-            <HeroHouse alt={t.drawingAlt} caption={t.drawingCaption} replayLabel={t.replay} />
+            <HeroModel alt={t.drawingAlt} caption={t.drawingCaption} replayLabel={t.replay} />
           </div>
         </div>
       </div>

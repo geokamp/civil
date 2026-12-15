@@ -53,7 +53,7 @@ export default function HeroHouse({ alt, caption, replayLabel }: Props) {
   );
 }
 
-function BlueprintSheet() {
+export function BlueprintSheet() {
   return (
     <svg viewBox={VB} className="house-sheet absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
@@ -127,7 +127,7 @@ function LineDrawing() {
   );
 }
 
-function ColourHouse() {
+export function ColourHouse() {
   return (
     <svg viewBox={VB} className="absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>

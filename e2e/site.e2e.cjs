@@ -51,6 +51,44 @@ function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+// Distinct colours in an element screenshot, counted in the page (no PNG lib needed).
+async function distinctColours(page, locator) {
+  const b64 = (await locator.screenshot()).toString("base64");
+  return page.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(img.width, img.height);
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    const set = new Set();
+    for (let i = 0; i < d.length; i += 16) set.add(((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3));
+    return set.size;
+  }, b64);
+}
+const panel = (p) => p.locator("[data-hero-model]");
+const shot = async (p) => (await panel(p).screenshot()).toString("base64");
+async function waitAttr(p, name, value, timeout = 10000) {
+  await p.waitForSelector(`[data-hero-model][${name}="${value}"]`, { timeout });
+}
+function getText(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => (body += c));
+      res.on("end", () => resolve(body));
+    }).on("error", reject);
+  });
+}
+// The lazily loaded chunk that holds three.js (found on disk in the build output).
+function threeChunks() {
+  const dir = path.join(OUT, "_next", "static", "chunks");
+  const all = [];
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : all.push(path.join(d, e.name))));
+  walk(dir);
+  return all.filter((f) => f.endsWith(".js") && fs.readFileSync(f, "utf8").includes("isWebGLRenderer")).map((f) => path.basename(f));
+}
+
 const names = { el: "Γιώργος", en: "Georgios", bg: "Георгиос" };
 const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/projects/bridge-rehab/", "/bg/projects/school-seismic-retrofit/"];
 
@@ -123,12 +161,28 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     }
   });
 
-  await check("hero drawing ends as the coloured house", async () => {
+  await check("hero shows the blueprint sheet before 3D loads", async () => {
+    const html = await getText(`${BASE}/en/`);
+    assert(html.includes('data-hero-model="loading"'), "no loading state in static HTML");
+    const i = html.indexOf("data-hero-model");
+    assert(html.slice(i, i + 4000).includes("<svg"), "no blueprint sheet in the panel");
+    assert(!html.includes("<canvas"), "canvas in static HTML");
+  });
+
+  await check("hero 3D model renders and finishes building", async () => {
     await page.goto(`${BASE}/en/`);
-    await page.waitForTimeout(4600);
-    const clip = await page.locator(".house-colour").evaluate((el) => getComputedStyle(el).clipPath);
-    const nums = (clip.match(/-?[\d.]+/g) || []).map(Number);
-    assert(clip === "none" || (clip.startsWith("inset") && nums.every((n) => n === 0)), `clip ${clip}`);
+    await waitAttr(page, "data-hero-model", "3d");
+    await page.waitForTimeout(2500);
+    const n = await distinctColours(page, panel(page));
+    assert(n > 40, `only ${n} colours`);
+    await waitAttr(page, "data-build", "done", 9000);
+  });
+
+  await check("hero model turns after the build", async () => {
+    await waitAttr(page, "data-build", "done", 9000);
+    const a = await shot(page);
+    await page.waitForTimeout(1500);
+    assert(a !== (await shot(page)), "model did not move");
   });
 
   await check("scroll animations keep working after a language switch", async () => {
@@ -225,14 +279,50 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     assert(await toggle.evaluate((el) => el === document.activeElement), "focus not returned");
   });
 
-  await check("reduced motion: house finished and content visible at once", async () => {
+  await check("reduced motion: content visible at once", async () => {
     await m.goto(`${BASE}/bg/`);
     await m.waitForTimeout(300);
-    const clip = await m.locator(".house-colour").evaluate((el) => getComputedStyle(el).clipPath);
-    const nums = (clip.match(/-?[\d.]+/g) || []).map(Number);
-    assert(clip === "none" || nums.every((n) => n === 0), `clip ${clip}`);
     const hidden = await m.$$eval("[class*='reveal-']", (els) => els.filter((e) => !e.hasAttribute("data-revealed")).length);
     assert(hidden === 0, `${hidden} hidden`);
+  });
+
+  await check("reduced motion: hero model finished and still", async () => {
+    await m.goto(`${BASE}/en/`);
+    await waitAttr(m, "data-hero-model", "3d", 3000);
+    await waitAttr(m, "data-build", "done", 3000);
+    const a = await shot(m);
+    await m.waitForTimeout(1000);
+    assert(a === (await shot(m)), "model moved");
+    assert((await m.locator("figure button", { hasText: /replay/i }).count()) === 0, "replay shown");
+  });
+
+  await check("no WebGL: hero shows the flat house", async () => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await c.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+        if (/webgl/.test(type)) return null;
+        return orig.call(this, type, ...rest);
+      };
+    });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "fallback");
+    assert((await panel(p).locator("svg").count()) > 0, "no svg");
+    assert((await panel(p).locator("canvas").count()) === 0, "canvas present");
+    assert(((await panel(p).getAttribute("aria-label")) || "").length > 0, "no aria-label");
+    await c.close();
+  });
+
+  await check("3D code failing to load shows the flat house", async () => {
+    const chunks = threeChunks();
+    assert(chunks.length > 0, "no three.js chunk in the build");
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    await p.route((u) => chunks.some((n) => u.pathname.endsWith(n)), (r) => r.abort());
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "fallback");
+    await c.close();
   });
 
   if (SHOTS) {
