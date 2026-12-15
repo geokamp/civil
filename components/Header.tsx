@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import type { Dictionary, Locale } from "@/lib/i18n";
+
+type Props = { locale: Locale; name: string; t: Dictionary["nav"] };
+
+export default function Header({ locale, name, t }: Props) {
+  const [open, setOpen] = useState(false);
+
+  const home = `/${locale}/`;
+  const links = [
+    { href: `${home}#about`, label: t.about },
+    { href: `${home}#services`, label: t.services },
+    { href: `${home}projects/`, label: t.projects },
+    { href: `${home}#contact`, label: t.contact },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-concrete/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
+        <Link href={home} className="font-display text-base font-semibold tracking-tight">
+          {name}
+        </Link>
+        <div className="hidden items-center gap-8 md:flex">
+          <nav aria-label={t.menu}>
+            <ul className="flex gap-7 text-sm text-steel">
+              {links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="transition-colors hover:text-graphite">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <LanguageSwitcher locale={locale} label={t.language} />
+        </div>
+        <button
+          type="button"
+          className="-mr-2 p-2 text-sm font-medium md:hidden"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? t.close : t.menu}
+        </button>
+      </div>
+      {open && (
+        <div id="mobile-menu" className="border-t border-line px-5 pb-6 pt-2 md:hidden">
+          <nav aria-label={t.menu}>
+            <ul className="divide-y divide-line">
+              {links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} onClick={() => setOpen(false)} className="block py-3 font-display text-lg">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-4">
+            <LanguageSwitcher locale={locale} label={t.language} />
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

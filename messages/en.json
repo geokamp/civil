@@ -1,0 +1,69 @@
+{
+  "nav": {
+    "about": "About",
+    "services": "Services",
+    "projects": "Projects",
+    "contact": "Contact",
+    "menu": "Menu",
+    "close": "Close",
+    "language": "Language"
+  },
+  "hero": {
+    "ctaProjects": "View projects",
+    "ctaContact": "Get in touch",
+    "available": "Available for new projects"
+  },
+  "about": {
+    "title": "About"
+  },
+  "services": {
+    "title": "What I do"
+  },
+  "projects": {
+    "title": "Projects",
+    "all": "All",
+    "viewAll": "View all projects",
+    "featured": "Selected projects",
+    "back": "All projects",
+    "next": "Next project",
+    "prev": "Previous project",
+    "intro": "A selection of structural, infrastructure and renovation work, from design to site supervision.",
+    "count": "projects"
+  },
+  "project": {
+    "year": "Year",
+    "location": "Location",
+    "client": "Client",
+    "role": "Role",
+    "category": "Category",
+    "gallery": "Gallery",
+    "openImage": "Open image",
+    "closeGallery": "Close gallery",
+    "nextImage": "Next image",
+    "prevImage": "Previous image",
+    "ctaTitle": "Have a similar project in mind?",
+    "ctaText": "Tell me about it — I usually reply within a day."
+  },
+  "contact": {
+    "title": "Let’s build something solid.",
+    "lead": "For new projects, consultations or collaborations, reach out directly.",
+    "email": "Email",
+    "phone": "Phone",
+    "linkedin": "LinkedIn",
+    "whatsapp": "WhatsApp",
+    "viber": "Viber"
+  },
+  "footer": {
+    "rights": "All rights reserved.",
+    "backToTop": "Back to top"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist.",
+    "home": "Back to home"
+  },
+  "meta": {
+    "siteTitle": "Civil Engineer",
+    "siteDescription": "Civil engineer — structural design, construction supervision, permits and renovations. Portfolio and contact."
+  }
+}
