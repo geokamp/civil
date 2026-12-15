@@ -31,7 +31,8 @@
     "next": "Next project",
     "prev": "Previous project",
     "intro": "A selection of structural, infrastructure and renovation work, from design to site supervision.",
-    "count": "projects"
+    "count": "projects",
+    "filter": "Filter by category"
   },
   "project": {
     "year": "Year",
