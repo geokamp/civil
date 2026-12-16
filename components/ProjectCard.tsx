@@ -4,14 +4,30 @@ import Reveal from "@/components/Reveal";
 import type { Locale } from "@/lib/i18n";
 import type { ProjectMeta } from "@/lib/projects";
 
-type Props = { project: ProjectMeta; locale: Locale; delay?: number; className?: string; headingLevel?: 2 | 3 };
+type Props = {
+  project: ProjectMeta;
+  locale: Locale;
+  delay?: number;
+  className?: string;
+  headingLevel?: 2 | 3;
+};
 
-export default function ProjectCard({ project: p, locale, delay = 0, className = "", headingLevel = 3 }: Props) {
+export default function ProjectCard({
+  project: p,
+  locale,
+  delay = 0,
+  className = "",
+  headingLevel = 3,
+}: Props) {
   const Heading = `h${headingLevel}` as const;
   return (
     <article className={`group ${className}`} data-project-card>
       <Link href={`/${locale}/projects/${p.slug}/`} className="block">
-        <Reveal variant="blueprint" delay={delay} className="aspect-[4/3] bg-blueprint-soft">
+        <Reveal
+          variant="blueprint"
+          delay={delay}
+          className="aspect-[4/3] bg-blueprint-soft overflow-hidden rounded-lg"
+        >
           <img
             src={p.cover}
             alt={p.title}

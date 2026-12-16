@@ -5,7 +5,7 @@ location: "Σέρρες"
 client: "Δήμος Σερρών"
 role: "Μελέτη αποκατάστασης"
 category: "Υποδομές"
-cover: /projects/bridge-rehab/cover.svg
+cover: "https://images.pexels.com/photos/9864028/pexels-photo-9864028.jpeg"
 gallery:
   - /projects/bridge-rehab/1.svg
   - /projects/bridge-rehab/2.svg

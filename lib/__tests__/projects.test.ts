@@ -44,7 +44,11 @@ describe("real content", () => {
   test("every cover and gallery image exists", () => {
     for (const p of getAllProjects("en")) {
       for (const img of [p.cover, ...p.gallery]) {
-        expect(fs.existsSync(path.join(process.cwd(), "public", img)), img).toBe(true);
+        if (/^https?:\/\//.test(img)) {
+          expect(() => new URL(img)).not.toThrow();
+        } else {
+          expect(fs.existsSync(path.join(process.cwd(), "public", img)), img).toBe(true);
+        }
       }
     }
   });

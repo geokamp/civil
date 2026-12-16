@@ -5,7 +5,7 @@ location: "ΒΙΠΕ Σίνδου, Θεσσαλονίκη"
 client: "Εταιρεία logistics"
 role: "Στατική μελέτη"
 category: "Βιομηχανικά"
-cover: /projects/industrial-warehouse/cover.svg
+cover: "https://images.pexels.com/photos/35085389/pexels-photo-35085389.jpeg"
 gallery:
   - /projects/industrial-warehouse/1.svg
   - /projects/industrial-warehouse/2.svg

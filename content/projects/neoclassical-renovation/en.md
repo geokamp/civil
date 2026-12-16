@@ -5,7 +5,7 @@ location: "Old Town, Kavala"
 client: "Private owner"
 role: "Strengthening design and supervision"
 category: "Renovation"
-cover: /projects/neoclassical-renovation/cover.svg
+cover: "https://images.pexels.com/photos/39591976/pexels-photo-39591976.jpeg"
 gallery:
   - /projects/neoclassical-renovation/1.svg
   - /projects/neoclassical-renovation/2.svg

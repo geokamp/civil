@@ -5,7 +5,7 @@ location: "Kalamaria, Thessaloniki"
 client: "Private developer"
 role: "Structural design and supervision"
 category: "Residential"
-cover: /projects/residential-thessaloniki/cover.svg
+cover: "https://images.pexels.com/photos/35085389/pexels-photo-35085389.jpeg"
 gallery:
   - /projects/residential-thessaloniki/1.svg
   - /projects/residential-thessaloniki/2.svg

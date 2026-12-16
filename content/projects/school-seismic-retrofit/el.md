@@ -5,7 +5,7 @@ location: "Κιλκίς"
 client: "Δήμος Κιλκίς"
 role: "Αποτίμηση και μελέτη ενίσχυσης"
 category: "Σεισμική ενίσχυση"
-cover: /projects/school-seismic-retrofit/cover.svg
+cover: "https://images.pexels.com/photos/35085389/pexels-photo-35085389.jpeg"
 gallery:
   - /projects/school-seismic-retrofit/1.svg
   - /projects/school-seismic-retrofit/2.svg

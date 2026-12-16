@@ -5,7 +5,7 @@ location: "Sindos Industrial Area, Thessaloniki"
 client: "Logistics company"
 role: "Structural design"
 category: "Industrial"
-cover: /projects/industrial-warehouse/cover.svg
+cover: "https://images.pexels.com/photos/35085389/pexels-photo-35085389.jpeg"
 gallery:
   - /projects/industrial-warehouse/1.svg
   - /projects/industrial-warehouse/2.svg

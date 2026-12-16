@@ -5,7 +5,7 @@ location: "Παλιά Πόλη, Καβάλα"
 client: "Ιδιώτης"
 role: "Μελέτη ενίσχυσης και επίβλεψη"
 category: "Ανακαινίσεις"
-cover: /projects/neoclassical-renovation/cover.svg
+cover: "https://images.pexels.com/photos/39591976/pexels-photo-39591976.jpeg"
 gallery:
   - /projects/neoclassical-renovation/1.svg
   - /projects/neoclassical-renovation/2.svg

@@ -52,7 +52,7 @@ Leave out `whatsapp` or `viber` in `common.json` to hide them.
    summary: "One sentence shown under the title."
    ```
 
-   `year`, `cover`, `gallery` and `featured` must be the same in both languages. Projects in the same category must use exactly the same category text in a given language, or the filter shows them as separate categories.
+   `year`, `cover`, `gallery` and `featured` must be the same in both languages. `cover` and gallery entries can be local paths under `public/projects/` or direct image URLs (not webpage URLs). Projects in the same category must use exactly the same category text in a given language, or the filter shows them as separate categories.
 3. Put the images in `public/projects/<folder-name>/`. Landscape photos at about 1600×1067 px (3:2) work best. Use JPG for photos.
 
 If a language file or a field is missing, `npm run build` stops and names the project, language and field.

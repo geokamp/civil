@@ -16,10 +16,12 @@ export default function About({
       <div className="grid gap-10 lg:grid-cols-9">
         <Reveal
           variant="blueprint"
-          className="aspect-[4/5] w-full max-w-xs lg:col-span-3"
+          className="aspect-[4/5] w-full max-w-xs lg:col-span-3 rounded-lg"
         >
           <img
-            src={profile.photo}
+            src={
+              "https://res.cloudinary.com/lk3lzsiy/image/upload/v1797440142/IMG_5742.jpg"
+            }
             alt={profile.name}
             width={480}
             height={600}
