@@ -13,7 +13,7 @@ export default function Footer({ name, t, children }: Props) {
           {children}
         </div>
         <p>
-          © <Year /> {name}. {t.rights}
+          © <Year buildYear={new Date().getFullYear()} /> {name}. {t.rights}
         </p>
       </div>
     </footer>

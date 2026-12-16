@@ -7,7 +7,8 @@ import { alternates, openGraphBase, siteUrl } from "@/lib/seo";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ParallaxScroll from "@/components/ParallaxScroll";
-import JsFlag, { jsFlagScript } from "@/components/JsFlag";
+import JsFlag from "@/components/JsFlag";
+import { jsFlagScript } from "@/lib/js-flag";
 
 export const dynamicParams = false;
 

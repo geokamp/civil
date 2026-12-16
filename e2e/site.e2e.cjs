@@ -769,6 +769,27 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     }
   }
 
+  // Regression: the <head> script's text once came from a "use client" module, so the RSC payload
+  // pointed at a JS chunk instead of carrying the text. When that chunk was late, <head> suspended
+  // during hydration and React threw #418 (about 1 load in 90, most on /en/projects/).
+  await check("the <head> script is inline text in the RSC payload, not a client reference", async () => {
+    const html = await getText(`${BASE}/en/projects/`);
+    assert(/\\"__html\\":\\"document\.documentElement\.classList/.test(html), "head script __html is not inline text");
+  });
+
+  await check("/en/projects/ loads 30 times without a page error", async () => {
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message.slice(0, 160)));
+    for (let i = 0; i < 30; i++) {
+      await p.goto(`${BASE}/en/projects/`);
+      await p.mouse.wheel(0, 600);
+      await p.waitForTimeout(150);
+    }
+    await p.close();
+    assert(errs.length === 0, `${errs.length} error(s): ${errs.join("; ")}`);
+  });
+
   await check("no page script errors", async () => assert(errors.length === 0, errors.join("; ")));
 
   await browser.close();
