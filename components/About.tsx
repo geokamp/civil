@@ -5,9 +5,9 @@ import Section from "@/components/Section";
 import type { Dictionary } from "@/lib/i18n";
 import type { Profile } from "@/lib/profile";
 
-export default function About({ profile, t }: { profile: Profile; t: Dictionary["about"] }) {
+export default function About({ profile, t, word }: { profile: Profile; t: Dictionary["about"]; word: string }) {
   return (
-    <Section id="about" title={t.title}>
+    <Section id="about" title={t.title} word={word}>
       <div className="grid gap-10 lg:grid-cols-9">
         <Reveal variant="blueprint" className="aspect-[4/5] w-full max-w-xs lg:col-span-3">
           <img src={profile.photo} alt={profile.name} width={480} height={600} className="h-full w-full object-cover" />
