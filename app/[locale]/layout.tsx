@@ -15,7 +15,11 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = getDictionary(locale).meta;
@@ -58,13 +62,7 @@ export default async function LocaleLayout({
         <div className="flex-1">{children}</div>
         <ParallaxScroll />
         <JsFlag />
-        <Footer name={profile.name} t={t.footer}>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            <li><a href={`mailto:${profile.email}`} className="hover:text-graphite">{profile.email}</a></li>
-            <li><a href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`} className="hover:text-graphite">{profile.phone}</a></li>
-            <li><a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-graphite">{t.contact.linkedin}</a></li>
-          </ul>
-        </Footer>
+        <Footer name={profile.name} t={t.footer} />
       </body>
     </html>
   );

@@ -29,7 +29,7 @@ export default function Contact({
         <Reveal delay={200}>
           <a
             href={`mailto:${profile.email}`}
-            className="mt-12 inline-block font-display text-[clamp(1.125rem,4.6vw,3.25rem)] [overflow-wrap:anywhere] font-medium tracking-tight underline decoration-paper/30 decoration-2 underline-offset-8 transition-colors hover:decoration-paper"
+            className="mt-12 inline-block font-display text-[clamp(1.125rem,4.6vw,3.25rem)] [overflow-wrap:anywhere] font-medium tracking-tight hover:underline decoration-paper/30 decoration-2 underline-offset-8 transition-colors hover:decoration-paper"
           >
             {profile.email}
           </a>

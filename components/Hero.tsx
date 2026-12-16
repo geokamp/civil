@@ -33,7 +33,9 @@ export default function Hero({ locale, profile, t }: Props) {
               className={`hero-axis-v absolute bottom-0 top-10 w-px bg-line ${c.className}`}
               style={{ left: c.x, animationDelay: `${i * 90}ms` }}
             >
-              <span className="axis-bubble -top-8 left-1/2 -translate-x-1/2">{c.id}</span>
+              <span className="axis-bubble -top-8 left-1/2 -translate-x-1/2">
+                {c.id}
+              </span>
             </div>
           ))}
           {rows.map((r, i) => (
@@ -42,19 +44,23 @@ export default function Hero({ locale, profile, t }: Props) {
               className="hero-axis-h absolute left-0 right-0 h-px bg-line"
               style={{ ...r.style, animationDelay: `${300 + i * 90}ms` }}
             >
-              <span className="axis-bubble -left-3 top-1/2 hidden -translate-x-full -translate-y-1/2 xl:flex">{r.id}</span>
+              <span className="axis-bubble -left-3 top-1/2 hidden -translate-x-full -translate-y-1/2 xl:flex">
+                {r.id}
+              </span>
             </div>
           ))}
         </div>
 
         <div className="relative grid items-center gap-14 px-6 pb-24 pt-36 sm:pb-32 sm:pt-44 lg:grid-cols-2 lg:gap-16 lg:px-0 lg:pl-10">
-          <div>
+          <div className="py-15">
             <p className="mb-6 font-medium text-blueprint">{profile.title}</p>
             <h1 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-medium leading-[0.95] [overflow-wrap:normal] tracking-[-0.035em]">
               <span className="block">{first}</span>
               <span className="block">{rest.join(" ")}</span>
             </h1>
-            <p className="mt-8 max-w-[32rem] text-lg leading-relaxed text-steel">{profile.tagline}</p>
+            <p className="mt-8 max-w-[32rem] text-lg leading-relaxed text-steel">
+              {profile.tagline}
+            </p>
             <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link
                 href={`/${locale}/projects/`}
@@ -69,10 +75,6 @@ export default function Hero({ locale, profile, t }: Props) {
                 {t.ctaContact}
               </Link>
             </div>
-            <p className="mt-14 flex items-center gap-3 text-sm text-steel">
-              <span className="h-2 w-2 rounded-full bg-blueprint" aria-hidden="true" />
-              {t.available}, {profile.location}
-            </p>
           </div>
           <div className="lg:pl-6 lg:pr-8">
             <HeroModel alt={t.drawingAlt} />
