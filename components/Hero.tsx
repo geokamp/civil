@@ -75,7 +75,7 @@ export default function Hero({ locale, profile, t }: Props) {
             </p>
           </div>
           <div className="lg:pl-6 lg:pr-8">
-            <HeroModel alt={t.drawingAlt} caption={t.drawingCaption} replayLabel={t.replay} />
+            <HeroModel alt={t.drawingAlt} />
           </div>
         </div>
       </div>

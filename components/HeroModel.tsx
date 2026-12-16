@@ -5,7 +5,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { BlueprintSheet, ColourHouse } from "@/components/HeroHouse";
 import type { SceneHandle } from "@/components/hero3d/scene";
 
-type Props = { alt: string; caption: string; replayLabel: string };
+type Props = { alt: string };
 type Mode = "loading" | "3d" | "fallback";
 
 /** True when this browser can create a WebGL context. Releases the test context at once. */
@@ -26,12 +26,11 @@ function hasWebGL(): boolean {
  * paint, via dynamic import), then the house builds itself. Without WebGL, or if loading
  * fails, the flat colour house shows instead.
  */
-export default function HeroModel({ alt, caption, replayLabel }: Props) {
+export default function HeroModel({ alt }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<SceneHandle | null>(null);
   const [mode, setMode] = useState<Mode>("loading");
   const [build, setBuild] = useState<"playing" | "done">("playing");
-  const [reduced, setReduced] = useState(false);
   const [interactive, setInteractive] = useState(false);
 
   useEffect(() => {
@@ -55,9 +54,9 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
           reduced: isReduced,
           interactive: fine,
           onDone: () => !cancelled && setBuild("done"),
+          onRestart: () => !cancelled && setBuild("playing"),
           onFail: fail,
         });
-        setReduced(isReduced);
         setInteractive(fine);
         setMode("3d");
       } catch {
@@ -70,11 +69,6 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
       handleRef.current = null;
     };
   }, []);
-
-  const replay = () => {
-    setBuild("playing");
-    handleRef.current?.replay();
-  };
 
   return (
     <figure className="relative">
@@ -95,18 +89,6 @@ export default function HeroModel({ alt, caption, replayLabel }: Props) {
         </div>
         {mode === "fallback" && <ColourHouse />}
       </div>
-      <figcaption className="mt-3 flex items-center justify-between gap-4 text-sm text-steel">
-        <span>{caption}</span>
-        {mode === "3d" && !reduced && (
-          <button
-            type="button"
-            onClick={replay}
-            className="rounded-sm px-2 py-1 font-medium text-graphite underline decoration-line underline-offset-4 hover:decoration-blueprint"
-          >
-            {replayLabel}
-          </button>
-        )}
-      </figcaption>
     </figure>
   );
 }

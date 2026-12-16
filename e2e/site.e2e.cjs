@@ -116,7 +116,7 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message.slice(0, 120)}`));
 
   for (const [l, n] of Object.entries(names)) {
     await check(`/${l}/ shows the localized name`, async () => {
@@ -174,17 +174,52 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     assert(await thumb.evaluate((el) => el === document.activeElement), "focus not returned");
   });
 
-  await check("every reveal is shown after scrolling", async () => {
+  await check("every reveal is shown when it is in view", async () => {
     for (const p of ["/en/", "/en/projects/", "/en/projects/bridge-rehab/"]) {
       await page.goto(BASE + p);
-      for (let i = 0; i < 30; i++) {
-        await page.mouse.wheel(0, 400);
-        await page.waitForTimeout(60);
+      const n = await page.locator("[class*='reveal-']").count();
+      const hidden = [];
+      for (let i = 0; i < n; i++) {
+        const el = page.locator("[class*='reveal-']").nth(i);
+        await el.evaluate((e) => e.scrollIntoView({ block: "center" }));
+        try {
+          await page.waitForFunction((e) => e.hasAttribute("data-revealed"), await el.elementHandle(), { timeout: 2000 });
+        } catch {
+          hidden.push(i);
+        }
       }
-      await page.waitForTimeout(600);
-      const hidden = await page.$$eval("[class*='reveal-']", (els) => els.filter((e) => !e.hasAttribute("data-revealed")).length);
-      assert(hidden === 0, `${p}: ${hidden} hidden`);
+      assert(hidden.length === 0, `${p}: reveals ${hidden.join(",")} stayed hidden`);
     }
+  });
+
+  await check("scroll reveals play again when scrolled back into view", async () => {
+    await page.goto(`${BASE}/en/`);
+    const el = page.locator("#services [class*='reveal-']").first();
+    await el.scrollIntoViewIfNeeded();
+    await page.waitForFunction((e) => e.hasAttribute("data-revealed"), await el.elementHandle(), { timeout: 3000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForFunction((e) => !e.hasAttribute("data-revealed"), await el.elementHandle(), { timeout: 3000 });
+    await el.scrollIntoViewIfNeeded();
+    await page.waitForFunction((e) => e.hasAttribute("data-revealed"), await el.elementHandle(), { timeout: 3000 });
+  });
+
+  await check("counters count again when scrolled back into view", async () => {
+    await page.goto(`${BASE}/en/`);
+    const counter = page.locator("#about dl .tabular-nums").first();
+    await counter.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2000);
+    const final = await counter.textContent();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await counter.scrollIntoViewIfNeeded();
+    const seen = [];
+    for (let i = 0; i < 15; i++) {
+      seen.push(await counter.textContent());
+      await page.waitForTimeout(60);
+    }
+    assert(seen.some((t) => t !== final), `stayed at ${final}: ${seen.join(" ")}`);
+    await page.waitForTimeout(1500);
+    assert((await counter.textContent()) === final, "did not finish at the final value");
   });
 
   await check("hero shows the blueprint sheet before 3D loads", async () => {
@@ -398,21 +433,23 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     await c.close();
   });
 
-  await check("replay mid-build restarts once", async () => {
-    const before = errors.length;
+  await check("hero model builds again when scrolled back into view", async () => {
     await page.goto(`${BASE}/en/`);
-    await waitAttr(page, "data-hero-model", "3d");
-    const replay = page.locator("figure button", { hasText: /replay/i });
-    await page.waitForTimeout(1000);
-    await replay.click();
-    await page.waitForTimeout(200);
-    await replay.click();
+    await waitAttr(page, "data-build", "done", 12000);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, 0));
     const t0 = Date.now();
-    assert((await panel(page).getAttribute("data-build")) === "playing", "not playing after replay");
-    await waitAttr(page, "data-build", "done", 9000);
-    const took = Date.now() - t0;
-    assert(took > 4500, `build finished ${took} ms after replay: it did not restart from zero`);
-    assert(errors.length === before, errors.slice(before).join("; "));
+    await waitAttr(page, "data-build", "playing", 3000);
+    await waitAttr(page, "data-build", "done", 12000);
+    assert(Date.now() - t0 > 4500, "build did not restart from zero");
+  });
+
+  await check("hero has no caption or replay button under the model", async () => {
+    await page.goto(`${BASE}/en/`);
+    const fig = page.locator("figure:has([data-hero-model])");
+    assert((await fig.locator("figcaption").count()) === 0, "caption still shown");
+    assert((await fig.locator("button").count()) === 0, "button still shown");
   });
 
   await check("language switches dispose the 3D renderer", async () => {

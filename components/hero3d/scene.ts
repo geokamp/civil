@@ -2,14 +2,15 @@ import * as THREE from "three";
 import { buildState, swayAngle, createClock, BUILD_MS } from "@/lib/build-timeline";
 import { createHouse } from "./house";
 
-export type SceneOptions = { reduced: boolean; interactive: boolean; onDone(): void; onFail(): void };
-export type SceneHandle = { replay(): void; dispose(): void };
+export type SceneOptions = { reduced: boolean; interactive: boolean; onDone(): void; onRestart(): void; onFail(): void };
+export type SceneHandle = { dispose(): void };
 
 const BG = "#f7f7f5";
 
 /**
  * Mounts the 3D hero into `host` and plays the build. Throws when WebGL can't be used.
- * The loop runs only while the host is on screen and the tab is visible.
+ * The loop runs only while the host is on screen and the tab is visible; the build plays
+ * again each time the host comes back on screen (a hidden tab only pauses it).
  */
 export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
@@ -110,8 +111,22 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   };
   const ro = new ResizeObserver(resize);
   ro.observe(host);
+  // Back to an empty site once the hero has left the screen, so the build plays again on return.
+  const restart = () => {
+    clock.reset();
+    idle = false;
+    doneSent = false;
+    dragOffset = 0;
+    sun.shadow.intensity = 0;
+    house.apply(buildState(0));
+    house.group.rotation.y = 0;
+    render();
+    opts.onRestart();
+  };
   const io = new IntersectionObserver((entries) => {
+    const was = inView;
     inView = entries.some((e) => e.isIntersecting);
+    if (was && !inView && !opts.reduced) restart();
     sync();
   });
   io.observe(host);
@@ -163,15 +178,6 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   }
 
   return {
-    replay() {
-      if (opts.reduced) return;
-      clock.reset();
-      idle = false;
-      doneSent = false;
-      dragOffset = 0;
-      sun.shadow.intensity = 0;
-      sync();
-    },
     dispose() {
       stop();
       ro.disconnect();
