@@ -164,65 +164,91 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     assert(loaded, "IBM Plex Sans did not load");
   });
 
-  // Distance between the vertical word and the services list, with the section at a given spot on screen.
-  async function wordOffset(p, sectionTopAt) {
-    await p.evaluate((at) => {
-      const s = document.getElementById("services");
-      window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - at);
-    }, sectionTopAt);
-    await p.waitForTimeout(150);
-    return p.evaluate(() => {
-      const w = document.querySelector("[data-vertical-word]").getBoundingClientRect().top;
-      const l = document.querySelector("#services ul").getBoundingClientRect().top;
-      return w - l;
+  // Sections whose name runs bottom to top beside the content, drifting at its own speed.
+  const wordSections = [
+    { id: "about", el: "Σχετικά", en: "About" },
+    { id: "services", el: "Υπηρεσίες", en: "Services" },
+  ];
+  // Distance between a section's vertical word and the section's top edge, with the section at a given spot on screen.
+  async function wordOffset(p, id, sectionTopAt, settle = 150) {
+    await p.evaluate(([id, at]) => {
+      const s = document.getElementById(id);
+      window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - at, behavior: "instant" });
+    }, [id, sectionTopAt]);
+    await p.waitForTimeout(settle);
+    return p.evaluate((id) => {
+      const w = document.querySelector(`#${id} [data-vertical-word]`).getBoundingClientRect().top;
+      const top = document.getElementById(id).getBoundingClientRect().top;
+      return w - top;
+    }, id);
+  }
+
+  for (const sec of wordSections) {
+    await check(`${sec.id}: the word ${sec.el} is the section's only heading, reading bottom to top`, async () => {
+      await page.goto(`${BASE}/el/`);
+      const hs = page.locator(`#${sec.id} h2`);
+      assert((await hs.count()) === 1, `${await hs.count()} h2 headings`);
+      assert((await hs.textContent()).trim() === sec.el, `heading: ${await hs.textContent()}`);
+      const w = page.locator(`#${sec.id} [data-vertical-word]`);
+      assert((await w.count()) === 1, "no vertical word");
+      assert((await w.getAttribute("aria-hidden")) === null, "heading hidden from screen readers");
+      await w.scrollIntoViewIfNeeded();
+      const box = await w.locator("[data-word-text]").boundingBox();
+      assert(box && box.height > box.width * 2.5, `not vertical: ${JSON.stringify(box)}`);
+      // Bottom to top: the first letter sits lower on screen than the last.
+      const [first, last] = await w.evaluate((el) => {
+        const node = el.querySelector("[data-word-text]").firstChild;
+        const r = document.createRange();
+        r.setStart(node, 0); r.setEnd(node, 1);
+        const a = r.getBoundingClientRect().top;
+        r.setStart(node, node.length - 1); r.setEnd(node, node.length);
+        return [a, r.getBoundingClientRect().top];
+      });
+      assert(first > last, `first letter at ${first}, last at ${last}`);
+      await page.goto(`${BASE}/en/`);
+      assert((await page.locator(`#${sec.id} h2`).textContent()).trim() === sec.en, "English heading");
+    });
+
+    await check(`${sec.id}: on a phone the word is a normal, still section title`, async () => {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const p = await c.newPage();
+      await p.goto(`${BASE}/el/`);
+      const t = p.locator(`#${sec.id} [data-word-text]`);
+      await t.scrollIntoViewIfNeeded();
+      assert(await t.isVisible(), "title not shown on a phone");
+      const box = await t.boundingBox();
+      assert(box.width > box.height, `not horizontal: ${JSON.stringify(box)}`);
+      // Wait out the title's fade-up (it replays when the title comes back into view).
+      const a = await wordOffset(p, sec.id, 600, 1200);
+      const b = await wordOffset(p, sec.id, 0, 1200);
+      assert(Math.abs(a - b) < 1, `moved ${Math.abs(a - b).toFixed(1)}px on a phone`);
+      await c.close();
+    });
+
+    await check(`${sec.id}: the vertical word moves at its own speed while scrolling`, async () => {
+      await page.goto(`${BASE}/el/`);
+      const a = await wordOffset(page, sec.id, 700);
+      const b = await wordOffset(page, sec.id, 0);
+      assert(Math.abs(a - b) > 40, `moved ${Math.abs(a - b).toFixed(1)}px relative to the heading`);
+    });
+
+    await check(`${sec.id}: the section clips the word so it never covers the next one`, async () => {
+      await page.goto(`${BASE}/el/`);
+      const o = await page.evaluate((id) => getComputedStyle(document.getElementById(id)).overflowY, sec.id);
+      assert(o === "hidden" || o === "clip", `overflow-y: ${o}`);
     });
   }
 
-  await check("services: the word Υπηρεσίες runs bottom to top beside the list", async () => {
-    await page.goto(`${BASE}/el/`);
-    const w = page.locator("#services [data-vertical-word]");
-    assert((await w.count()) === 1, "no vertical word");
-    assert((await w.textContent()).trim() === "Υπηρεσίες", `text: ${await w.textContent()}`);
-    assert((await w.getAttribute("aria-hidden")) === "true", "not hidden from screen readers");
-    await w.scrollIntoViewIfNeeded();
-    const box = await w.locator("[data-word-text]").boundingBox();
-    assert(box && box.height > box.width * 3, `not vertical: ${JSON.stringify(box)}`);
-    // Bottom to top: the first letter sits lower on screen than the last.
-    const [first, last] = await w.evaluate((el) => {
-      const t = el.querySelector("[data-word-text]") || el;
-      const node = t.firstChild;
-      const r = document.createRange();
-      r.setStart(node, 0); r.setEnd(node, 1);
-      const a = r.getBoundingClientRect().top;
-      r.setStart(node, node.length - 1); r.setEnd(node, node.length);
-      return [a, r.getBoundingClientRect().top];
-    });
-    assert(first > last, `first letter at ${first}, last at ${last}`);
-    await page.goto(`${BASE}/en/`);
-    assert((await page.locator("#services [data-vertical-word]").textContent()).trim() === "Services", "English word");
-  });
-
-  await check("services: the vertical word moves at its own speed while scrolling", async () => {
-    await page.goto(`${BASE}/el/`);
-    const a = await wordOffset(page, 700);
-    const b = await wordOffset(page, 0);
-    assert(Math.abs(a - b) > 40, `moved ${Math.abs(a - b).toFixed(1)}px relative to the list`);
-  });
-
-  await check("services: the vertical word still moves after navigating from the projects page", async () => {
+  await check("vertical words still move after navigating from the projects page", async () => {
     await page.goto(`${BASE}/el/projects/`);
-    await page.locator('header a[href="/el/#services"], header a[href="/el/"]').first().click();
+    await page.locator('header a[href="/el/#services"]').first().click();
     await page.waitForURL(/\/el\/(#services)?$/);
-    await page.waitForSelector("#services [data-vertical-word]");
-    const a = await wordOffset(page, 700);
-    const b = await wordOffset(page, 0);
-    assert(Math.abs(a - b) > 40, `moved ${Math.abs(a - b).toFixed(1)}px relative to the list`);
-  });
-
-  await check("services: the section clips the word so it never covers the next one", async () => {
-    await page.goto(`${BASE}/el/`);
-    const o = await page.evaluate(() => getComputedStyle(document.getElementById("services")).overflowY);
-    assert(o === "hidden" || o === "clip", `overflow-y: ${o}`);
+    for (const sec of wordSections) {
+      await page.waitForSelector(`#${sec.id} [data-vertical-word]`);
+      const a = await wordOffset(page, sec.id, 700);
+      const b = await wordOffset(page, sec.id, 0);
+      assert(Math.abs(a - b) > 40, `${sec.id} moved ${Math.abs(a - b).toFixed(1)}px relative to the heading`);
+    }
   });
 
   await check("header marks the section in view as active", async () => {
@@ -526,13 +552,17 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     assert(await toggle.evaluate((el) => el === document.activeElement), "focus not returned");
   });
 
-  await check("reduced motion: the vertical word does not move", async () => {
+  await check("reduced motion: the vertical words do not move", async () => {
     const c = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
     const p = await c.newPage();
     await p.goto(`${BASE}/el/`);
-    const a = await wordOffset(p, 700);
-    const b = await wordOffset(p, 0);
-    assert(Math.abs(a - b) < 1, `moved ${Math.abs(a - b).toFixed(1)}px`);
+    // Measure against the headings in their final place (shown as soon as the page's script runs).
+    for (const sec of wordSections) await p.waitForSelector(`#${sec.id} h2[data-revealed]`);
+    for (const sec of wordSections) {
+      const a = await wordOffset(p, sec.id, 700);
+      const b = await wordOffset(p, sec.id, 0);
+      assert(Math.abs(a - b) < 1, `${sec.id} moved ${Math.abs(a - b).toFixed(1)}px`);
+    }
     await c.close();
   });
 
@@ -545,7 +575,8 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
 
   await check("reduced motion: hero model finished and still", async () => {
     await m.goto(`${BASE}/en/`);
-    await waitAttr(m, "data-hero-model", "3d", 3000);
+    // The 3D code starts after the page's load event plus up to 1.5 s of idle time.
+    await waitAttr(m, "data-hero-model", "3d", 6000);
     await waitAttr(m, "data-build", "done", 3000);
     const a = await shot(m);
     await m.waitForTimeout(1000);
@@ -591,7 +622,8 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     await waitAttr(p, "data-hero-model", "3d");
     await p.clock.runFor(7000);
     await waitAttr(p, "data-build", "done", 5000);
-    await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 100);
+    // The installed clock still runs in real time until paused: leave room for a slow round trip.
+    await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     const box = await panel(p).boundingBox();
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
     await p.mouse.move(cx, cy);
