@@ -11,7 +11,7 @@ export default function VerticalWord({ word }: { word: string }) {
       <span data-vertical-word data-parallax="0.22" data-parallax-local className="block select-none max-md:![transform:none]">
         <span
           data-word-text
-          className="block font-display text-2xl font-medium tracking-tight md:rotate-180 md:text-[clamp(5.5rem,9vw,8.5rem)] md:leading-[0.8] md:tracking-[-0.04em] md:text-blueprint-mid md:[writing-mode:vertical-rl]"
+          className="block font-display text-2xl font-medium tracking-tight md:rotate-180 md:text-[clamp(5.5rem,9vw,8.5rem)] md:leading-[0.8] md:tracking-[-0.04em] md:text-blueprint-soft md:[writing-mode:vertical-rl]"
         >
           {word}
         </span>

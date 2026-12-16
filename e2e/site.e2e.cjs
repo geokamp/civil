@@ -176,11 +176,20 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
       window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - at, behavior: "instant" });
     }, [id, sectionTopAt]);
     await p.waitForTimeout(settle);
-    return p.evaluate((id) => {
+    const measure = () => p.evaluate((id) => {
       const w = document.querySelector(`#${id} [data-vertical-word]`).getBoundingClientRect().top;
       const top = document.getElementById(id).getBoundingClientRect().top;
       return w - top;
     }, id);
+    // With a settle time, keep measuring until the title's fade-up has finished (position steady for 300 ms).
+    let v = await measure();
+    for (let i = 0; settle > 150 && i < 20; i++) {
+      await p.waitForTimeout(300);
+      const next = await measure();
+      if (Math.abs(next - v) < 0.5) break;
+      v = next;
+    }
+    return v;
   }
 
   for (const sec of wordSections) {
