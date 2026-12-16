@@ -143,7 +143,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
         >
           <Link
             href={`/${locale}/projects/${prev.slug}/`}
-            className="group bg-concrete p-6 transition-colors hover:bg-paper"
+            className="group bg-concrete p-6 transition-colors hover:bg-blueprint-soft"
           >
             <span className="text-sm text-steel">← {t.projects.prev}</span>
             <span className="mt-2 block font-display text-lg font-medium group-hover:text-blueprint">
@@ -152,7 +152,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
           </Link>
           <Link
             href={`/${locale}/projects/${next.slug}/`}
-            className="group bg-concrete p-6 text-right transition-colors hover:bg-paper"
+            className="group bg-concrete p-6 text-right transition-colors hover:bg-blueprint-soft"
           >
             <span className="text-sm text-steel">{t.projects.next} →</span>
             <span className="mt-2 block font-display text-lg font-medium group-hover:text-blueprint">
