@@ -1,5 +1,5 @@
 {
-  "name": "Georgios Papadopoulos",
+  "name": "Athanasios Sarris",
   "title": "Civil Engineer",
   "tagline": "I design and supervise buildings and infrastructure across Northern Greece, from the first calculation to the final inspection.",
   "location": "Thessaloniki",
@@ -15,11 +15,29 @@
     { "value": "20+", "label": "seismic retrofits" }
   ],
   "services": [
-    { "title": "Structural design", "description": "Reinforced concrete, steel and masonry structures, designed to current Eurocodes and checked for seismic loads." },
-    { "title": "Construction supervision", "description": "Regular site visits, inspections at each critical stage, and clear reports for owners and authorities." },
-    { "title": "Building permits", "description": "Complete permit files, coordination with architects and the planning office, until the permit is issued." },
-    { "title": "Seismic assessment and retrofit", "description": "Assessment of existing buildings and strengthening designs that keep them in use." },
-    { "title": "Renovations", "description": "Structural checks and design for changes to existing buildings, from openings in load-bearing walls to new floors." },
-    { "title": "Technical reports", "description": "Condition surveys, expert opinions and technical due diligence for buyers and lenders." }
+    {
+      "title": "Structural design",
+      "description": "Reinforced concrete, steel and masonry structures, designed to current Eurocodes and checked for seismic loads."
+    },
+    {
+      "title": "Construction supervision",
+      "description": "Regular site visits, inspections at each critical stage, and clear reports for owners and authorities."
+    },
+    {
+      "title": "Building permits",
+      "description": "Complete permit files, coordination with architects and the planning office, until the permit is issued."
+    },
+    {
+      "title": "Seismic assessment and retrofit",
+      "description": "Assessment of existing buildings and strengthening designs that keep them in use."
+    },
+    {
+      "title": "Renovations",
+      "description": "Structural checks and design for changes to existing buildings, from openings in load-bearing walls to new floors."
+    },
+    {
+      "title": "Technical reports",
+      "description": "Condition surveys, expert opinions and technical due diligence for buyers and lenders."
+    }
   ]
 }
