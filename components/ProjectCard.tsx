@@ -26,7 +26,7 @@ export default function ProjectCard({
         <Reveal
           variant="blueprint"
           delay={delay}
-          className="aspect-[4/3] bg-blueprint-soft overflow-hidden rounded-lg"
+          className="aspect-[4/3] bg-blueprint-soft overflow-hidden rounded-4xl"
         >
           <img
             src={p.cover}

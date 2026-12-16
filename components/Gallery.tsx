@@ -20,7 +20,10 @@ export default function Gallery({ images, title, labels }: Props) {
     document.documentElement.classList.add("overflow-hidden");
   };
   const close = useCallback(() => dialog.current?.close(), []);
-  const step = useCallback((d: number) => setIndex((i) => (i + d + images.length) % images.length), [images.length]);
+  const step = useCallback(
+    (d: number) => setIndex((i) => (i + d + images.length) % images.length),
+    [images.length],
+  );
 
   useEffect(() => {
     const el = dialog.current;
@@ -53,7 +56,12 @@ export default function Gallery({ images, title, labels }: Props) {
               className="group block w-full"
               data-gallery-thumb
             >
-              <Reveal as="span" variant="blueprint" delay={i * 100} className="block aspect-[4/3] bg-blueprint-soft">
+              <Reveal
+                as="span"
+                variant="blueprint"
+                delay={i * 100}
+                className="block aspect-[4/3] bg-blueprint-soft overflow-hidden rounded-2xl"
+              >
                 <img
                   src={src}
                   alt=""
@@ -77,7 +85,12 @@ export default function Gallery({ images, title, labels }: Props) {
             <span aria-live="polite" className="tabular-nums">
               {index + 1} / {images.length}
             </span>
-            <button type="button" onClick={close} className="rounded-sm px-3 py-2 font-medium hover:bg-paper/10" data-gallery-close>
+            <button
+              type="button"
+              onClick={close}
+              className="rounded-sm px-3 py-2 font-medium hover:bg-paper/10"
+              data-gallery-close
+            >
               {labels.close}
             </button>
           </div>
@@ -85,7 +98,12 @@ export default function Gallery({ images, title, labels }: Props) {
             className="relative flex min-h-0 flex-1 items-center justify-center px-5 pb-8 sm:px-20"
             onClick={(e) => e.target === e.currentTarget && close()}
           >
-            <img src={images[index]} alt={`${title} ${index + 1}`} className="max-h-full max-w-full object-contain" data-gallery-image />
+            <img
+              src={images[index]}
+              alt={`${title} ${index + 1}`}
+              className="max-h-full max-w-full object-contain"
+              data-gallery-image
+            />
             <button
               type="button"
               onClick={() => step(-1)}
