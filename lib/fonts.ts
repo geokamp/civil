@@ -1,6 +1,6 @@
-import { Geologica, Inter } from "next/font/google";
+import { IBM_Plex_Sans } from "next/font/google";
 
-const inter = Inter({ subsets: ["latin", "greek"], variable: "--font-inter", display: "swap" });
-const geologica = Geologica({ subsets: ["latin", "greek"], variable: "--font-geologica", display: "swap" });
+// One family for headings and text; its Greek is as complete as its Latin.
+const plex = IBM_Plex_Sans({ subsets: ["latin", "greek"], variable: "--font-plex", display: "swap" });
 
-export const fonts = `${inter.variable} ${geologica.variable}`;
+export const fonts = plex.variable;

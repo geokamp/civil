@@ -136,6 +136,18 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     await page.waitForURL(`${BASE}/en/projects/bridge-rehab/`, { timeout: 5000 });
   });
 
+  await check("headings and text use IBM Plex Sans, with Greek glyphs loaded", async () => {
+    await page.goto(`${BASE}/el/`);
+    await page.evaluate(() => document.fonts.ready);
+    const fams = await page.evaluate(() => ["h1", "p", "nav a"].map((q) => getComputedStyle(document.querySelector(q)).fontFamily));
+    for (const f of fams) assert(/IBM Plex Sans/i.test(f), `font-family: ${f}`);
+    const loaded = await page.evaluate(async () => {
+      await document.fonts.load('500 40px "IBM Plex Sans"', "Γιώργος");
+      return [...document.fonts].some((f) => /IBM Plex Sans/i.test(f.family) && f.status === "loaded");
+    });
+    assert(loaded, "IBM Plex Sans did not load");
+  });
+
   await check("language switcher offers Greek and English only", async () => {
     await page.goto(`${BASE}/en/`);
     const langs = await page.locator("header a[hreflang]").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("hreflang")))].sort());
