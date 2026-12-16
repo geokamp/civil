@@ -39,7 +39,9 @@ function serve() {
 }
 
 const results = [];
+let current = "";
 async function check(name, fn) {
+  current = name;
   try {
     await fn();
     results.push(["PASS", name]);
@@ -116,7 +118,7 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(`${page.url()}: ${e.message.slice(0, 120)}`));
+  page.on("pageerror", (e) => errors.push(`[${current}] ${page.url()}: ${e.message.slice(0, 120)}`));
 
   for (const [l, n] of Object.entries(names)) {
     await check(`/${l}/ shows the localized name`, async () => {
