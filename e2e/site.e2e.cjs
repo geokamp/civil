@@ -150,6 +150,32 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     assert(loaded, "IBM Plex Sans did not load");
   });
 
+  await check("header marks the section in view as active", async () => {
+    await page.goto(`${BASE}/en/`);
+    await page.waitForTimeout(500);
+    const active = () =>
+      page.$$eval("header nav[data-section-nav] a[aria-current]", (as) => as.map((a) => a.getAttribute("href")).join(","));
+    assert((await active()) === "", `at the top: ${await active()}`);
+    for (const id of ["about", "services", "projects"]) {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 100);
+      }, id);
+      const want = id === "projects" ? "/en/projects/" : `/en/#${id}`;
+      await page.waitForFunction((w) => [...document.querySelectorAll("header nav[data-section-nav] a[aria-current]")].map((a) => a.getAttribute("href")).join(",") === w, want, { timeout: 3000 }).catch(() => {});
+      assert((await active()) === want, `${id}: active is "${await active()}"`);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    assert((await active()) === "/en/#contact", `bottom: active is "${await active()}"`);
+    const cls = await page.locator('header nav[data-section-nav] a[aria-current]').evaluate((a) => getComputedStyle(a).color);
+    const idle = await page.locator('header nav[data-section-nav] a:not([aria-current])').first().evaluate((a) => getComputedStyle(a).color);
+    assert(cls !== idle, "active link looks the same as the others");
+    await page.goto(`${BASE}/en/projects/`);
+    await page.waitForTimeout(300);
+    assert((await page.locator('header nav a[aria-current="page"]').getAttribute("href")) === "/en/projects/", "projects page not marked");
+  });
+
   await check("language switcher offers Greek and English only", async () => {
     await page.goto(`${BASE}/en/`);
     const langs = await page.locator("header a[hreflang]").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("hreflang")))].sort());

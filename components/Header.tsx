@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import Logo from "@/components/Logo";
+import { useActiveSection } from "@/components/useActiveSection";
 import type { Dictionary, Locale } from "@/lib/i18n";
 
 type Props = { locale: Locale; name: string; t: Dictionary["nav"] };
@@ -28,11 +30,19 @@ export default function Header({ locale, name, t }: Props) {
 
   const home = `/${locale}/`;
   const links = [
-    { href: `${home}#about`, label: t.about },
-    { href: `${home}#services`, label: t.services },
-    { href: `${home}projects/`, label: t.projects },
-    { href: `${home}#contact`, label: t.contact },
+    { href: `${home}#about`, label: t.about, section: "about" },
+    { href: `${home}#services`, label: t.services, section: "services" },
+    { href: `${home}projects/`, label: t.projects, section: "projects" },
+    { href: `${home}#contact`, label: t.contact, section: "contact" },
   ];
+
+  // Highlight the section in view on the home page, and "Projects" on any projects page.
+  const path = (usePathname() ?? "").replace(/\/?$/, "/");
+  const onHome = path === home;
+  const onProjects = path.startsWith(`${home}projects/`);
+  const inView = useActiveSection(onHome ? links.map((l) => l.section) : []);
+  const current = (section: string): "page" | "true" | undefined =>
+    onProjects && section === "projects" ? "page" : onHome && inView === section ? "true" : undefined;
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-concrete/90 backdrop-blur">
@@ -41,11 +51,17 @@ export default function Header({ locale, name, t }: Props) {
           <Logo className="h-10 w-auto sm:h-11" />
         </Link>
         <div className="hidden items-center gap-8 md:flex">
-          <nav aria-label={t.menu}>
+          <nav aria-label={t.menu} data-section-nav>
             <ul className="flex gap-7 text-sm text-steel">
               {links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="transition-colors hover:text-graphite">
+                  <Link
+                    href={l.href}
+                    aria-current={current(l.section)}
+                    className={`relative transition-colors hover:text-graphite after:absolute after:inset-x-0 after:-bottom-1.5 after:h-px after:origin-left after:bg-blueprint after:transition-transform after:duration-300 ${
+                      current(l.section) ? "text-graphite after:scale-x-100" : "after:scale-x-0"
+                    }`}
+                  >
                     {l.label}
                   </Link>
                 </li>
@@ -67,11 +83,16 @@ export default function Header({ locale, name, t }: Props) {
       </div>
       {open && (
         <div ref={menu} id="mobile-menu" className="border-t border-line px-5 pb-6 pt-2 md:hidden">
-          <nav aria-label={t.menu}>
+          <nav aria-label={t.menu} data-section-nav>
             <ul className="divide-y divide-line">
               {links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} onClick={() => setOpen(false)} className="block py-3 font-display text-lg">
+                  <Link
+                    href={l.href}
+                    aria-current={current(l.section)}
+                    onClick={() => setOpen(false)}
+                    className={`block py-3 font-display text-lg ${current(l.section) ? "text-blueprint" : ""}`}
+                  >
                     {l.label}
                   </Link>
                 </li>
