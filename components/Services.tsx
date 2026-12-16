@@ -1,13 +1,12 @@
 import Reveal from "@/components/Reveal";
 import Section from "@/components/Section";
-import type { Dictionary } from "@/lib/i18n";
 import type { Profile } from "@/lib/profile";
 
-type Props = { profile: Profile; t: Dictionary["services"]; word: string };
+type Props = { profile: Profile; word: string };
 
-export default function Services({ profile, t, word }: Props) {
+export default function Services({ profile, word }: Props) {
   return (
-    <Section id="services" title={t.title} className="bg-paper" word={word}>
+    <Section id="services" className="bg-paper" word={word}>
       <ul className="border-b border-line">
         {profile.services.map((s, i) => (
           <Reveal as="li" variant="line" key={s.title} delay={i * 90} className="grid gap-2 py-7 sm:grid-cols-9 sm:gap-8">

@@ -8,6 +8,7 @@
   --color-line: #c9ccc6;
   --color-blueprint: #1e3a8a;
   --color-blueprint-soft: #dfe5f3;
+  --color-blueprint-mid: #6b7db5; /* large titles: 3.3:1 on concrete, 3.75:1 on paper */
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-plex), ui-sans-serif, sans-serif;
 }

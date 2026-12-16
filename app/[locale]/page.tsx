@@ -17,8 +17,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   return (
     <main>
       <Hero locale={locale} profile={profile} t={t.hero} />
-      <About profile={profile} t={t.about} word={t.nav.about} />
-      <Services profile={profile} t={t.services} word={t.nav.services} />
+      <About profile={profile} word={t.nav.about} />
+      <Services profile={profile} word={t.nav.services} />
       <FeaturedProjects projects={getFeaturedProjects(locale)} locale={locale} t={t.projects} />
       <Contact profile={profile} t={t.contact} />
     </main>

@@ -169,27 +169,29 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     { id: "about", el: "Σχετικά", en: "About" },
     { id: "services", el: "Υπηρεσίες", en: "Services" },
   ];
-  // Distance between a section's vertical word and its heading, with the section at a given spot on screen.
-  async function wordOffset(p, id, sectionTopAt) {
+  // Distance between a section's vertical word and the section's top edge, with the section at a given spot on screen.
+  async function wordOffset(p, id, sectionTopAt, settle = 150) {
     await p.evaluate(([id, at]) => {
       const s = document.getElementById(id);
       window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - at, behavior: "instant" });
     }, [id, sectionTopAt]);
-    await p.waitForTimeout(150);
+    await p.waitForTimeout(settle);
     return p.evaluate((id) => {
       const w = document.querySelector(`#${id} [data-vertical-word]`).getBoundingClientRect().top;
-      const h = document.querySelector(`#${id} h2`).getBoundingClientRect().top;
-      return w - h;
+      const top = document.getElementById(id).getBoundingClientRect().top;
+      return w - top;
     }, id);
   }
 
   for (const sec of wordSections) {
-    await check(`${sec.id}: the word ${sec.el} runs bottom to top beside the content`, async () => {
+    await check(`${sec.id}: the word ${sec.el} is the section's only heading, reading bottom to top`, async () => {
       await page.goto(`${BASE}/el/`);
+      const hs = page.locator(`#${sec.id} h2`);
+      assert((await hs.count()) === 1, `${await hs.count()} h2 headings`);
+      assert((await hs.textContent()).trim() === sec.el, `heading: ${await hs.textContent()}`);
       const w = page.locator(`#${sec.id} [data-vertical-word]`);
       assert((await w.count()) === 1, "no vertical word");
-      assert((await w.textContent()).trim() === sec.el, `text: ${await w.textContent()}`);
-      assert((await w.getAttribute("aria-hidden")) === "true", "not hidden from screen readers");
+      assert((await w.getAttribute("aria-hidden")) === null, "heading hidden from screen readers");
       await w.scrollIntoViewIfNeeded();
       const box = await w.locator("[data-word-text]").boundingBox();
       assert(box && box.height > box.width * 2.5, `not vertical: ${JSON.stringify(box)}`);
@@ -204,7 +206,23 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
       });
       assert(first > last, `first letter at ${first}, last at ${last}`);
       await page.goto(`${BASE}/en/`);
-      assert((await page.locator(`#${sec.id} [data-vertical-word]`).textContent()).trim() === sec.en, "English word");
+      assert((await page.locator(`#${sec.id} h2`).textContent()).trim() === sec.en, "English heading");
+    });
+
+    await check(`${sec.id}: on a phone the word is a normal, still section title`, async () => {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const p = await c.newPage();
+      await p.goto(`${BASE}/el/`);
+      const t = p.locator(`#${sec.id} [data-word-text]`);
+      await t.scrollIntoViewIfNeeded();
+      assert(await t.isVisible(), "title not shown on a phone");
+      const box = await t.boundingBox();
+      assert(box.width > box.height, `not horizontal: ${JSON.stringify(box)}`);
+      // Wait out the title's fade-up (it replays when the title comes back into view).
+      const a = await wordOffset(p, sec.id, 600, 1200);
+      const b = await wordOffset(p, sec.id, 0, 1200);
+      assert(Math.abs(a - b) < 1, `moved ${Math.abs(a - b).toFixed(1)}px on a phone`);
+      await c.close();
     });
 
     await check(`${sec.id}: the vertical word moves at its own speed while scrolling`, async () => {
@@ -557,7 +575,8 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
 
   await check("reduced motion: hero model finished and still", async () => {
     await m.goto(`${BASE}/en/`);
-    await waitAttr(m, "data-hero-model", "3d", 3000);
+    // The 3D code starts after the page's load event plus up to 1.5 s of idle time.
+    await waitAttr(m, "data-hero-model", "3d", 6000);
     await waitAttr(m, "data-build", "done", 3000);
     const a = await shot(m);
     await m.waitForTimeout(1000);
@@ -603,7 +622,8 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     await waitAttr(p, "data-hero-model", "3d");
     await p.clock.runFor(7000);
     await waitAttr(p, "data-build", "done", 5000);
-    await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 100);
+    // The installed clock still runs in real time until paused: leave room for a slow round trip.
+    await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     const box = await panel(p).boundingBox();
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
     await p.mouse.move(cx, cy);
