@@ -12,7 +12,7 @@ export default function RootRedirect() {
         <script dangerouslySetInnerHTML={{ __html: `location.replace(${JSON.stringify(target)})` }} />
       </head>
       <body>
-        <a href={target}>Continue / Συνέχεια / Продължи</a>
+        <a href={target}>Continue / Συνέχεια</a>
       </body>
     </html>
   );

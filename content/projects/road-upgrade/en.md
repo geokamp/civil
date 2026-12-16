@@ -1,8 +1,8 @@
 ---
-title: "Rural road upgrade near Blagoevgrad"
+title: "Rural road upgrade near Lagadas"
 year: 2020
-location: "Blagoevgrad, Bulgaria"
-client: "Blagoevgrad Municipality"
+location: "Lagadas, Thessaloniki"
+client: "Municipality of Lagadas"
 role: "Road and drainage design"
 category: "Infrastructure"
 cover: /projects/road-upgrade/cover.svg

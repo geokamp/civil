@@ -15,7 +15,7 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-const ogLocale = { el: "el_GR", en: "en_US", bg: "bg_BG" } as const;
+const ogLocale = { el: "el_GR", en: "en_US" } as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

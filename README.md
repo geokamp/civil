@@ -1,6 +1,6 @@
 # Civil engineer portfolio
 
-A static website in Greek, English and Bulgarian, built with Next.js. It shows who he is, what he does, his projects, and how to get in touch. All the text and images are placeholders, meant to be replaced.
+A static website in Greek and English, built with Next.js. It shows who he is, what he does, his projects, and how to get in touch. All the text and images are placeholders, meant to be replaced.
 
 ## Run it
 
@@ -24,10 +24,10 @@ All the text lives in `content/` and `messages/`, so you never need to edit the 
 
 | What | Where |
 |------|-------|
-| Name, title, tagline, bio, facts, services | `content/profile/el.json`, `en.json`, `bg.json` |
+| Name, title, tagline, bio, facts, services | `content/profile/el.json`, `en.json` |
 | Email, phone, LinkedIn, WhatsApp, Viber, portrait | `content/profile/common.json` (shared by all languages) |
 | Portrait image | `public/profile/` (then update `photo` in `common.json`) |
-| Buttons, menu and labels | `messages/el.json`, `en.json`, `bg.json` |
+| Buttons, menu and labels | `messages/el.json`, `en.json` |
 | Logo | `components/Logo.tsx` (vector, traced from the supplied artwork); files in `public/brand/` |
 
 Leave out `whatsapp` or `viber` in `common.json` to hide them.
@@ -35,7 +35,7 @@ Leave out `whatsapp` or `viber` in `common.json` to hide them.
 ## Add a project
 
 1. Copy one of the folders in `content/projects/`, for example `content/projects/bridge-rehab/`, and give it a new name. The folder name becomes the address: `/en/projects/<folder-name>/`.
-2. Edit its three files, `el.md`, `en.md` and `bg.md`. The part between the `---` lines holds the facts; the text below it is the description.
+2. Edit its two files, `el.md` and `en.md`. The part between the `---` lines holds the facts; the text below it is the description.
 
    ```yaml
    title: "Pedestrian bridge rehabilitation in Serres"
@@ -52,7 +52,7 @@ Leave out `whatsapp` or `viber` in `common.json` to hide them.
    summary: "One sentence shown under the title."
    ```
 
-   `year`, `cover`, `gallery` and `featured` must be the same in all three languages. Projects in the same category must use exactly the same category text in a given language, or the filter shows them as separate categories.
+   `year`, `cover`, `gallery` and `featured` must be the same in both languages. Projects in the same category must use exactly the same category text in a given language, or the filter shows them as separate categories.
 3. Put the images in `public/projects/<folder-name>/`. Landscape photos at about 1600×1067 px (3:2) work best. Use JPG for photos.
 
 If a language file or a field is missing, `npm run build` stops and names the project, language and field.
@@ -72,7 +72,7 @@ NEXT_PUBLIC_SITE_URL=https://www.your-domain.gr npm run build
 
 ## How it's built
 
-- `app/[locale]/` holds the pages, generated for `el`, `en` and `bg`. `/` redirects to `/el/`.
+- `app/[locale]/` holds the pages, generated for `el` and `en`. `/` redirects to `/el/`.
 - `lib/projects.ts` reads and checks the project files; `lib/profile.ts` reads the profile; `lib/i18n.ts` handles the languages and the language switcher.
 - The hero is a live three.js model that builds itself: plan, concrete frame, walls, roof. The house's dimensions and colours sit at the top of `components/hero3d/house.ts`, and the build timing is in `lib/build-timeline.ts`. When a browser can't show 3D, the flat drawing from `components/HeroHouse.tsx` shows instead.
 - `components/Reveal.tsx` and the `.reveal-*` styles run the scroll animations. Visitors who turned off animations in their system settings see everything at once.

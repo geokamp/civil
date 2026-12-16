@@ -9,7 +9,7 @@ function flatKeys(obj: Record<string, unknown>, prefix = ""): string[] {
 
 describe("switchLocalePath", () => {
   test("keeps the project when switching language on a detail page", () => {
-    expect(switchLocalePath("/el/projects/bridge-rehab/", "bg")).toBe("/bg/projects/bridge-rehab/");
+    expect(switchLocalePath("/el/projects/bridge-rehab/", "en")).toBe("/en/projects/bridge-rehab/");
   });
   test("switches the home page", () => {
     expect(switchLocalePath("/en/", "el")).toBe("/el/");
@@ -18,13 +18,14 @@ describe("switchLocalePath", () => {
     expect(switchLocalePath("/", "en")).toBe("/en/");
   });
   test("handles a path without trailing slash", () => {
-    expect(switchLocalePath("/en/projects", "bg")).toBe("/bg/projects/");
+    expect(switchLocalePath("/en/projects", "el")).toBe("/el/projects/");
   });
 });
 
 test("isLocale rejects unknown locales", () => {
   expect(isLocale("de")).toBe(false);
-  expect(isLocale("bg")).toBe(true);
+  expect(isLocale("bg")).toBe(false);
+  expect(locales).toEqual(["el", "en"]);
 });
 
 test("all message files have identical, non-empty keys", () => {

@@ -1,7 +1,6 @@
 import common from "@/content/profile/common.json";
 import el from "@/content/profile/el.json";
 import en from "@/content/profile/en.json";
-import bg from "@/content/profile/bg.json";
 import type { Locale } from "@/lib/i18n";
 
 export type Profile = {
@@ -20,7 +19,7 @@ export type Profile = {
   photo: string;
 };
 
-const localized: Record<Locale, Omit<Profile, keyof typeof common>> = { el, en, bg };
+const localized: Record<Locale, Omit<Profile, keyof typeof common>> = { el, en };
 
 const required = ["name", "title", "tagline", "bio", "facts", "services", "location", "email", "phone", "linkedin", "photo"] as const;
 

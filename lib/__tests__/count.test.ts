@@ -15,5 +15,5 @@ test("parses a prefix", () => {
 
 test("returns null for text without a number", () => {
   expect(parseCount("TEE")).toBeNull();
-  expect(parseCount("КИИП")).toBeNull();
+  expect(parseCount("ΤΕΕ")).toBeNull();
 });

@@ -22,10 +22,10 @@ describe("fixtures", () => {
     expect(p.title).toBe("a-2021 el");
   });
   test("categories are localized and unique", () => {
-    expect(getCategories("bg", FIX)).toEqual(["Cat-bg"]);
+    expect(getCategories("el", FIX)).toEqual(["Cat-el"]);
   });
   test("a missing translation names the slug and locale", () => {
-    expect(() => getAllProjects("en", FIX_MISSING)).toThrow(/a-2021.*bg/);
+    expect(() => getAllProjects("el", FIX_MISSING)).toThrow(/a-2021.*en/);
   });
   test("a missing frontmatter field names the field", () => {
     expect(() => getAllProjects("en", FIX_BADFM)).toThrow(/a-2021.*year/);
@@ -57,6 +57,5 @@ describe("real content", () => {
     const by = (l: (typeof locales)[number]) =>
       getAllProjects(l).map(({ slug, year, cover, gallery, featured }) => ({ slug, year, cover, gallery, featured }));
     expect(by("el")).toEqual(by("en"));
-    expect(by("bg")).toEqual(by("en"));
   });
 });

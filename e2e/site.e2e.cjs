@@ -107,8 +107,8 @@ function threeChunks() {
   return all.filter((f) => f.endsWith(".js") && fs.readFileSync(f, "utf8").includes("isWebGLRenderer")).map((f) => path.basename(f));
 }
 
-const names = { el: "Γιώργος", en: "Georgios", bg: "Георгиос" };
-const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/projects/bridge-rehab/", "/bg/projects/school-seismic-retrofit/"];
+const names = { el: "Γιώργος", en: "Georgios" };
+const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/bridge-rehab/", "/el/projects/school-seismic-retrofit/"];
 
 (async () => {
   const server = serve();
@@ -132,11 +132,19 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
 
   await check("switching language on a project page keeps the project", async () => {
     await page.goto(`${BASE}/el/projects/bridge-rehab/`);
-    await page.locator('header a[hreflang="bg"]').first().click();
-    await page.waitForURL(`${BASE}/bg/projects/bridge-rehab/`, { timeout: 5000 });
+    await page.locator('header a[hreflang="en"]').first().click();
+    await page.waitForURL(`${BASE}/en/projects/bridge-rehab/`, { timeout: 5000 });
   });
 
-  for (const bad of ["/de/", "/en/projects/nope/"]) {
+  await check("language switcher offers Greek and English only", async () => {
+    await page.goto(`${BASE}/en/`);
+    const langs = await page.locator("header a[hreflang]").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("hreflang")))].sort());
+    assert(JSON.stringify(langs) === '["el","en"]', `languages: ${langs}`);
+    const html = await page.content();
+    assert(!/[\u0400-\u04FF]/.test(html), "Cyrillic text on the page");
+  });
+
+  for (const bad of ["/de/", "/bg/", "/bg/projects/bridge-rehab/", "/en/projects/nope/"]) {
     await check(`${bad} returns 404`, async () => {
       const r = await page.goto(BASE + bad);
       assert(r.status() === 404, `status ${r.status()}`);
@@ -298,7 +306,7 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
   });
 
   await check("reduced motion: content visible at once", async () => {
-    await m.goto(`${BASE}/bg/`);
+    await m.goto(`${BASE}/el/`);
     await m.waitForTimeout(300);
     const hidden = await m.$$eval("[class*='reveal-']", (els) => els.filter((e) => !e.hasAttribute("data-revealed")).length);
     assert(hidden === 0, `${hidden} hidden`);
@@ -413,7 +421,7 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     page.on("console", onMsg);
     await page.goto(`${BASE}/el/`);
     await waitAttr(page, "data-hero-model", "3d");
-    for (const l of ["en", "bg", "el", "en", "bg"]) {
+    for (const l of ["en", "el", "en", "el", "en"]) {
       await page.locator(`header a[hreflang="${l}"]`).first().click();
       await page.waitForURL(`${BASE}/${l}/`, { timeout: 5000 });
       await waitAttr(page, "data-hero-model", "3d");
@@ -479,7 +487,7 @@ const pages = ["/el/", "/en/", "/bg/", "/el/projects/", "/bg/projects/", "/en/pr
     const d = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     const p = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     for (const [pg, tag] of [[d, "desktop"], [p, "mobile"]]) {
-      for (const [url, n] of [["/el/", "home-el"], ["/bg/projects/", "projects-bg"], ["/en/projects/bridge-rehab/", "project-en"]]) {
+      for (const [url, n] of [["/el/", "home-el"], ["/en/projects/", "projects-en"], ["/en/projects/bridge-rehab/", "project-en"]]) {
         await pg.goto(BASE + url);
         await pg.waitForTimeout(4500);
         await pg.screenshot({ path: path.join(SHOTS, `${n}-${tag}.png`) });

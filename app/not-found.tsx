@@ -1,7 +1,7 @@
 import { fonts } from "@/lib/fonts";
 import { getDictionary, locales } from "@/lib/i18n";
 
-// Global 404 (out/404.html): the language is unknown here, so show all three.
+// Global 404 (out/404.html): the language is unknown here, so show both.
 export default function NotFound() {
   return (
     <html lang="el" className={fonts}>

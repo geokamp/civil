@@ -3,7 +3,6 @@ import { getProfile, validateProfile } from "@/lib/profile";
 import { locales } from "@/lib/i18n";
 
 test("profile name is localized", () => {
-  expect(getProfile("bg").name).toBe("Георгиос Пападопулос");
   expect(getProfile("el").name).toBe("Γιώργος Παπαδόπουλος");
   expect(getProfile("en").name).toBe("Georgios Papadopoulos");
 });

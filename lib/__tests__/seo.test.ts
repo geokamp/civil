@@ -7,13 +7,12 @@ test("alternates list every language plus x-default pointing at Greek", () => {
   expect(a.languages).toEqual({
     el: "https://example.com/el/projects/bridge-rehab/",
     en: "https://example.com/en/projects/bridge-rehab/",
-    bg: "https://example.com/bg/projects/bridge-rehab/",
     "x-default": "https://example.com/el/projects/bridge-rehab/",
   });
 });
 
 test("home page path is the locale root", () => {
-  expect(alternates("bg", "/").canonical).toBe("https://example.com/bg/");
+  expect(alternates("en", "/").canonical).toBe("https://example.com/en/");
 });
 
 test("absoluteUrl joins without double slashes", () => {
