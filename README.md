@@ -63,6 +63,7 @@ The site is plain static files in `out/` after `npm run build`.
 
 - **Vercel or Netlify:** connect the repository; build command `npm run build`, output folder `out`.
 - **Any web host:** upload the contents of `out/`. Set the host to serve `404.html` for unknown addresses.
+- On a custom host, cache `/_next/static/` for a year (its file names change with every build) and turn on HTTPS.
 
 Set the site's real address before building, so search engines and link previews get the right links:
 
@@ -75,4 +76,5 @@ NEXT_PUBLIC_SITE_URL=https://www.your-domain.gr npm run build
 - `app/[locale]/` holds the pages, generated for `el` and `en`. `/` redirects to `/el/`.
 - `lib/projects.ts` reads and checks the project files; `lib/profile.ts` reads the profile; `lib/i18n.ts` handles the languages and the language switcher.
 - The hero is a live three.js model that builds itself: plan, concrete frame, walls, roof. The house's dimensions and colours sit at the top of `components/hero3d/house.ts`, and the build timing is in `lib/build-timeline.ts`. When a browser can't show 3D, the flat drawing from `components/HeroHouse.tsx` shows instead.
+- Link previews (the picture shown when the site is shared on Facebook, LinkedIn or Viber) are drawn at build time from the profile and project texts: `lib/og.tsx` draws them, and each page's image is its `og.png` (for example `/el/og.png`). The iPhone home-screen icon (`app/apple-touch-icon.png/`) and `app/favicon.ico` come from the logo in `app/icon.svg`; if the logo changes, regenerate `favicon.ico` too.
 - `components/Reveal.tsx` and the `.reveal-*` styles run the scroll animations. Visitors who turned off animations in their system settings see everything at once.

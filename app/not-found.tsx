@@ -5,6 +5,9 @@ import { getDictionary, locales } from "@/lib/i18n";
 export default function NotFound() {
   return (
     <html lang="el" className={fonts}>
+      <head>
+        <title>{locales.map((l) => getDictionary(l).notFound.title).join(" / ")}</title>
+      </head>
       <body className="min-h-dvh grid place-items-center px-6">
         <main className="max-w-md space-y-8 py-24">
           <p className="font-display text-7xl font-semibold text-blueprint">404</p>

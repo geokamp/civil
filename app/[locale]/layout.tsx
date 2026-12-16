@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { fonts } from "@/lib/fonts";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { getProfile } from "@/lib/profile";
-import { alternates, siteUrl } from "@/lib/seo";
+import { alternates, openGraphBase, siteUrl } from "@/lib/seo";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ParallaxScroll from "@/components/ParallaxScroll";
@@ -14,8 +14,6 @@ export const dynamicParams = false;
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
-
-const ogLocale = { el: "el_GR", en: "en_US" } as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -29,11 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     alternates: alternates(locale, "/"),
     openGraph: {
       type: "website",
-      siteName: name,
-      locale: ogLocale[locale],
+      ...openGraphBase(locale, name, { path: `${locale}/og.png`, alt: name }),
       title: `${name} · ${t.siteTitle}`,
       description: t.siteDescription,
     },
+    twitter: { card: "summary_large_image" },
+    icons: { apple: "/apple-touch-icon.png" },
   };
 }
 

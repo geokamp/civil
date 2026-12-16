@@ -19,7 +19,7 @@ const OUT = path.join(__dirname, "..", "out");
 const PORT = 4321;
 const BASE = `http://localhost:${PORT}`;
 const SHOTS = process.env.E2E_SHOTS || "";
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml", ".png": "image/png" };
 
 // Minimal static host: /x/ → /x/index.html, unknown → 404.html with status 404 (as Netlify/Vercel do).
 function serve() {
@@ -99,6 +99,20 @@ function getText(url) {
       res.on("end", () => resolve(body));
     }).on("error", reject);
   });
+}
+function getBytes(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      const parts = [];
+      res.on("data", (c) => parts.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, type: res.headers["content-type"] || "", body: Buffer.concat(parts) }));
+    }).on("error", reject);
+  });
+}
+// Width and height from a PNG header (IHDR), or null when the bytes are not a PNG.
+function pngSize(buf) {
+  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return null;
+  return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
 }
 // The lazily loaded chunk that holds three.js (found on disk in the build output).
 function threeChunks() {
@@ -182,6 +196,77 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     assert(JSON.stringify(langs) === '["el","en"]', `languages: ${langs}`);
     const html = await page.content();
     assert(!/[\u0400-\u04FF]/.test(html), "Cyrillic text on the page");
+  });
+
+  for (const url of pages) {
+    await check(`${url} has a 1200x630 PNG link preview, site name and language`, async () => {
+      await page.goto(BASE + url);
+      const meta = (prop) => page.locator(`meta[property="${prop}"], meta[name="${prop}"]`).first().getAttribute("content", { timeout: 2000 }).catch(() => null);
+      const img = await meta("og:image");
+      assert(img, "no og:image");
+      const local = BASE + new URL(img).pathname;
+      const r = await getBytes(local);
+      assert(r.status === 200, `og:image ${new URL(img).pathname} → ${r.status}`);
+      const size = pngSize(r.body);
+      assert(size && size[0] === 1200 && size[1] === 630, `og:image is not a 1200x630 PNG (${size})`);
+      assert(await meta("og:site_name"), "no og:site_name");
+      assert(await meta("og:locale"), "no og:locale");
+      assert((await meta("twitter:card")) === "summary_large_image", "no large twitter card");
+    });
+  }
+
+  await check("project link previews differ per project", async () => {
+    const imgs = [];
+    for (const url of ["/en/projects/bridge-rehab/", "/en/projects/school-seismic-retrofit/"]) {
+      await page.goto(BASE + url);
+      imgs.push(await page.locator('meta[property="og:image"]').getAttribute("content"));
+    }
+    assert(imgs[0] && imgs[0] !== imgs[1], `same image: ${imgs}`);
+  });
+
+  await check("404 page and root redirect have a title", async () => {
+    for (const url of ["/nope/", "/"]) {
+      const html = await getText(BASE + url);
+      assert(/<title>[^<]+<\/title>/.test(html), `${url} has no <title>`);
+    }
+  });
+
+  await check("home-screen icon for iPhone is a PNG", async () => {
+    await page.goto(`${BASE}/en/`);
+    const href = await page.locator('link[rel="apple-touch-icon"]').first().getAttribute("href", { timeout: 2000 }).catch(() => null);
+    assert(href, "no apple-touch-icon link");
+    const r = await getBytes(BASE + new URL(href, BASE).pathname);
+    const size = pngSize(r.body);
+    assert(r.status === 200 && size && size[0] === 180 && size[1] === 180, `apple icon: ${r.status} ${size}`);
+  });
+
+  await check("/favicon.ico exists", async () => {
+    const r = await getBytes(`${BASE}/favicon.ico`);
+    assert(r.status === 200 && r.body.length > 0, `status ${r.status}`);
+  });
+
+  for (const url of pages) {
+    await check(`${url} headings do not skip a level`, async () => {
+      await page.goto(BASE + url);
+      const levels = await page.locator("h1, h2, h3, h4, h5, h6").evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
+      for (let i = 1; i < levels.length; i++) assert(levels[i] - levels[i - 1] <= 1, `levels ${levels.join(",")}`);
+    });
+  }
+
+  await check("3D code loads only after the page has finished loading", async () => {
+    const chunks = threeChunks();
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    // Hold back the fonts and images so the page's load event comes late.
+    await p.route(/\.(woff2|svg)$/, async (r) => { await new Promise((res) => setTimeout(res, 1500)); await r.continue(); });
+    let chunkAt = 0;
+    p.on("request", (r) => { if (!chunkAt && chunks.some((n) => r.url().endsWith(n))) chunkAt = Date.now(); });
+    await p.addInitScript(() => addEventListener("load", () => (window.__loadAt = Date.now())));
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "3d", 15000);
+    const loadAt = await p.evaluate(() => window.__loadAt);
+    assert(chunkAt && loadAt && chunkAt >= loadAt, `3D requested ${loadAt - chunkAt} ms before load`);
+    await c.close();
   });
 
   for (const bad of ["/de/", "/bg/", "/bg/projects/bridge-rehab/", "/en/projects/nope/"]) {

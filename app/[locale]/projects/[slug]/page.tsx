@@ -6,7 +6,8 @@ import Gallery from "@/components/Gallery";
 import Reveal from "@/components/Reveal";
 import { getDictionary, isLocale, locales } from "@/lib/i18n";
 import { getAllProjects, getProject, getProjectSlugs } from "@/lib/projects";
-import { alternates } from "@/lib/seo";
+import { getProfile } from "@/lib/profile";
+import { alternates, openGraphBase } from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: p.title,
     description: p.summary,
     alternates: alternates(locale, `/projects/${slug}/`),
-    openGraph: { type: "article", title: p.title, description: p.summary, images: [{ url: p.cover }] },
+    openGraph: { type: "article", ...openGraphBase(locale, getProfile(locale).name, { path: `${locale}/projects/${slug}/og.png`, alt: p.title }), title: p.title, description: p.summary },
   };
 }
 

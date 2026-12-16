@@ -9,6 +9,16 @@ type Props = { alt: string };
 type Mode = "loading" | "3d" | "fallback";
 
 /** True when this browser can create a WebGL context. Releases the test context at once. */
+/** Resolves once the page's load event has fired and the browser has a quiet moment (at most 1.5 s later). */
+function afterLoadAndIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    const idle = () =>
+      "requestIdleCallback" in window ? requestIdleCallback(() => resolve(), { timeout: 1500 }) : setTimeout(resolve, 200);
+    if (document.readyState === "complete") idle();
+    else addEventListener("load", idle, { once: true });
+  });
+}
+
 function hasWebGL(): boolean {
   try {
     const c = document.createElement("canvas");
@@ -46,6 +56,9 @@ export default function HeroModel({ alt }: Props) {
     (async () => {
       try {
         if (!host || !hasWebGL()) throw new Error("WebGL unavailable");
+        // The 3D code is the heaviest part of the page: start it once the page has loaded and the browser is idle.
+        await afterLoadAndIdle();
+        if (cancelled) return;
         const { mountScene } = await import("@/components/hero3d/scene");
         if (cancelled) return;
         const isReduced = prefersReducedMotion();

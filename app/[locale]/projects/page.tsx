@@ -4,13 +4,19 @@ import ProjectGrid from "@/components/ProjectGrid";
 import Reveal from "@/components/Reveal";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { getAllProjects, getCategories } from "@/lib/projects";
-import { alternates } from "@/lib/seo";
+import { getProfile } from "@/lib/profile";
+import { alternates, openGraphBase } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = getDictionary(locale).projects;
-  return { title: t.title, description: t.intro, alternates: alternates(locale, "/projects/") };
+  return {
+    title: t.title,
+    description: t.intro,
+    alternates: alternates(locale, "/projects/"),
+    openGraph: { type: "website", ...openGraphBase(locale, getProfile(locale).name, { path: `${locale}/projects/og.png`, alt: t.title }), title: t.title, description: t.intro },
+  };
 }
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: string }> }) {
