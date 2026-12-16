@@ -4,9 +4,10 @@ import Reveal from "@/components/Reveal";
 import type { Locale } from "@/lib/i18n";
 import type { ProjectMeta } from "@/lib/projects";
 
-type Props = { project: ProjectMeta; locale: Locale; delay?: number; className?: string };
+type Props = { project: ProjectMeta; locale: Locale; delay?: number; className?: string; headingLevel?: 2 | 3 };
 
-export default function ProjectCard({ project: p, locale, delay = 0, className = "" }: Props) {
+export default function ProjectCard({ project: p, locale, delay = 0, className = "", headingLevel = 3 }: Props) {
+  const Heading = `h${headingLevel}` as const;
   return (
     <article className={`group ${className}`} data-project-card>
       <Link href={`/${locale}/projects/${p.slug}/`} className="block">
@@ -25,9 +26,9 @@ export default function ProjectCard({ project: p, locale, delay = 0, className =
             <span>{p.category}</span>
             <span className="tabular-nums">{p.year}</span>
           </div>
-          <h3 className="mt-2 font-display text-xl font-medium leading-snug tracking-tight decoration-blueprint decoration-2 underline-offset-4 group-hover:underline sm:text-2xl">
+          <Heading className="mt-2 font-display text-xl font-medium leading-snug tracking-tight decoration-blueprint decoration-2 underline-offset-4 group-hover:underline sm:text-2xl">
             {p.title}
-          </h3>
+          </Heading>
           <p className="mt-2 text-steel">{p.location}</p>
         </Reveal>
       </Link>

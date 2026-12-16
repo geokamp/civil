@@ -34,7 +34,7 @@ export default function ProjectGrid({ projects, categories, allLabel, filterLabe
       </div>
       <div className="mt-14 grid gap-x-10 gap-y-16 md:grid-cols-2">
         {shown.map((p, i) => (
-          <ProjectCard key={p.slug} project={p} locale={locale} delay={(i % 2) * 120} />
+          <ProjectCard key={p.slug} project={p} locale={locale} delay={(i % 2) * 120} headingLevel={2} />
         ))}
       </div>
     </>
