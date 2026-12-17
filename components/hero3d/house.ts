@@ -10,7 +10,8 @@ import { asphaltSurface, lawnSurface, renderSurface, tileSurface, timberSurface,
  * An L-shaped two-storey house in sand-coloured render:
  *  - main block A (axes A–C × 1–3) with a tall block on top under a tiled mono-pitch roof
  *    that falls towards the street;
- *  - a lower back volume B (axes C–D × 2–3) with a flat parapet roof;
+ *  - a back wing B (axes C–D × 2–3), also with a top floor under a tiled roof, this one
+ *    falling towards the patio-side street, and a tall white fin at its far end;
  *  - two white rendered frames, cantilevered at first-floor level, around the balconies;
  *  - dark-framed glazing, raised concrete terraces, and a corner plot with a low wall,
  *    railings, lawn, patio, trees, pavement and road.
@@ -30,11 +31,13 @@ const ZS = [5, -1, -5]; // axes 1–3 (1 at the street side)
 const A = { x1: -5, x2: 1.5, z1: -5, z2: 5 }; // main block
 const B = { x1: 1.5, x2: 5, z1: -5, z2: -1 }; // back volume
 const TALL = { x1: -3.5, x2: 1.5, z1: -3, z2: 5, low: 2.6, high: 3.8 }; // tall block above the roof; its roof falls towards the street
+const B_TOP = { low: 2.3, high: 3.0 }; // the back wing's top floor; its roof falls towards the patio-side street
 
 const Y1 = FOUND + STOREY; // first floor level
 const ROOF = FOUND + FLOORS * STOREY; // top of the roof slab
 const PLOT = { x1: -10, x2: 10, z1: -10.5, z2: 10.5 };
-const GATES = { front: [-8.8, -5.6], side: [-8.4, -5.6] }; // driveway gaps in the plot wall
+const GATES = { front: [-8.8, -5.6], side: [-8.4, -5.6], door: [-0.3, 0.7] }; // drive gaps and the garden gate
+const ENTRY = [-0.25, 0.65]; // the front door, on the main block's patio side
 const PAVE = 2.5; // pavement width
 const ROAD = 7;
 
@@ -64,7 +67,7 @@ const GLASS_OPACITY = 0.92;
 const TILE = { render: 2.2, lawn: 3, paving: 2, tiles: 2.4, asphalt: 4 };
 
 /** An opening in a wall, in wall-local metres from its bottom-left corner (seen from outside). */
-type Opening = { x: number; y: number; w: number; h: number; cols?: number; rows?: number };
+type Opening = { x: number; y: number; w: number; h: number; cols?: number; rows?: number; door?: boolean };
 type Pt = [number, number];
 
 export type House = { group: THREE.Group; apply(s: BuildState): void; dispose(): void };
@@ -364,7 +367,7 @@ export function createHouse(): House {
     at: number,
     [a, b]: [number, number],
     y: number,
-    openings: { from: number; to: number; y: number; h: number; cols?: number; rows?: number }[] = [],
+    openings: { from: number; to: number; y: number; h: number; cols?: number; rows?: number; door?: boolean }[] = [],
     [hl, hr]: [number, number] = [H, H],
   ) => {
     const alongX = side === "+z" || side === "-z";
@@ -375,14 +378,18 @@ export function createHouse(): House {
     const local = (v: number) => (side === "+z" || side === "-x" ? v - lo : hi - v);
     const ops: Opening[] = openings.map((o) => {
       const [p, q] = [local(o.from), local(o.to)].sort((m, n) => m - n);
-      return { x: p, y: o.y, w: q - p, h: o.h, cols: o.cols, rows: o.rows };
+      return { x: p, y: o.y, w: q - p, h: o.h, cols: o.cols, rows: o.rows, door: o.door };
     });
     const wall = solid(wallGeo(w, ops, hl, hr), mat.sand);
     if (alongX) wall.position.set(mid, y, at);
     else wall.position.set(at, y, mid);
     wall.rotation.y = ROT[side];
     const glass = bunch();
-    for (const o of ops) glazing(glass, o.x + o.w / 2 - w / 2, o.y + o.h / 2, o.w, o.h, o.cols ?? 1, o.rows ?? 1);
+    for (const o of ops) {
+      const [cx, cy] = [o.x + o.w / 2 - w / 2, o.y + o.h / 2];
+      if (o.door) glass.add(mat.frame, new THREE.BoxGeometry(o.w, o.h, 0.08), cx, cy, 0.03);
+      else glazing(glass, cx, cy, o.w, o.h, o.cols ?? 1, o.rows ?? 1);
+    }
     glass.into(wall, false);
     group.add(wall);
     walls.push(wall);
@@ -394,15 +401,21 @@ export function createHouse(): House {
     addWall("+z", A.z2, [A.x1, A.x2], y, gf
       ? [{ from: -3.9, to: -0.6, y: 0, h: 2.5, cols: 3 }]
       : [{ from: -4.6, to: -3.8, y: 0.9, h: 1.4 }, { from: -2.9, to: -1.0, y: 0, h: 2.4, cols: 2 }]);
-    // Main block, patio side (+x): one narrow window per storey.
-    addWall("+x", A.x2, [B.z2, A.z2], y, [{ ...SLIT, y: gf ? 0.7 : 0.8, h: gf ? 1.9 : 1.8 }]);
+    // Main block, patio side (+x): the front door in the corner, and a narrow window per storey.
+    addWall("+x", A.x2, [B.z2, A.z2], y, gf
+      ? [{ from: ENTRY[0], to: ENTRY[1], y: 0, h: 2.4, door: true }, { from: 1.2, to: 1.8, y: 0.9, h: 1.2 }]
+      : [{ ...SLIT, y: 0.8, h: 1.8 }]);
     // Back volume, patio side (+z) and street side (+x).
     addWall("+z", B.z2, [B.x1, B.x2], y, gf
       ? [{ from: 2.4, to: 4.4, y: 0, h: 2.5, cols: 2 }]
       : [{ from: 2.6, to: 4.2, y: 0.9, h: 1.4, cols: 2 }]);
     addWall("+x", B.x2, [B.z1, B.z2], y, gf
-      ? [{ from: -4.4, to: -1.8, y: 0, h: 2.5, cols: 2 }]
-      : [{ from: -4.5, to: -2.9, y: 0, h: 2.4, cols: 2 }]);
+      ? [{ from: -4.2, to: -2.4, y: 0, h: 2.5, cols: 2 }]
+      : [
+          { from: -2.25, to: -1.65, y: 1.0, h: 0.65 },
+          { from: -3.05, to: -2.45, y: 1.0, h: 0.65 },
+          { from: -4.55, to: -3.35, y: 0, h: 2.4, cols: 2 },
+        ]);
     // Back (-z) and far side (-x), out of the photo's view: plain windows.
     addWall("-z", A.z1, [A.x1, B.x2], y, [
       { from: -4, to: -2.2, y: 0.9, h: 1.4, cols: 2 },
@@ -419,35 +432,52 @@ export function createHouse(): House {
   addWall("-z", TALL.z1, [TALL.x1, TALL.x2], ROOF, [], [high, high]);
   addWall("+x", TALL.x2, [TALL.z1, TALL.z2], ROOF, [{ ...SLIT, y: 0.6, h: 1.7 }], [low, high]);
   addWall("-x", TALL.x1, [TALL.z1, TALL.z2], ROOF, [], [high, low]);
+  // The back wing's top floor: low at its street face, high against the tall block.
+  const [bLow, bHigh] = [B_TOP.low, B_TOP.high];
+  addWall("+x", B.x2, [B.z1, B.z2], ROOF, [{ from: -2.4, to: -1.7, y: 0.7, h: 1.2 }], [bLow, bLow]);
+  addWall("-x", B.x1, [B.z1, B.z2], ROOF, [], [bHigh, bHigh]);
+  addWall("+z", B.z2, [B.x1, B.x2], ROOF, [], [bHigh, bLow]);
+  addWall("-z", B.z1, [B.x1, B.x2], ROOF, [], [bLow, bHigh]);
 
   // --- Roof stage: the tiled mono-pitch roof, parapets, and the two white frames ----
   const cladding: THREE.Object3D[] = [];
   const clad = (o: THREE.Object3D) => (group.add(o), cladding.push(o), o);
 
-  // Mono-pitch roof, falling towards the street, with a white fascia all round.
+  /**
+   * A tiled mono-pitch roof with a white fascia all round, over walls from (x1, z1) to (x2, z2)
+   * whose tops run from `high` (back) down to `low` (above the roof slab), falling towards +z or +x.
+   */
   const OVER = 0.45;
-  const pitch = Math.atan((high - low) / (TALL.z2 - TALL.z1));
-  const run = TALL.z2 - TALL.z1 + 2 * OVER;
-  const roofGeo = new THREE.BoxGeometry(TALL.x2 - TALL.x1 + 2 * OVER, 0.28, run / Math.cos(pitch));
-  roofGeo.translate(0, 0.14, 0);
-  metricUV(roofGeo, TILE.tiles);
-  // The tile courses run across the slope: swap u and v so they line up with x.
-  const uv = roofGeo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
-  const roof = solid(roofGeo, [mat.white, mat.white, mat.tiles, mat.white, mat.white, mat.white]);
-  roof.rotation.x = pitch;
-  roof.position.set((TALL.x1 + TALL.x2) / 2, ROOF + (low + high) / 2, (TALL.z1 + TALL.z2) / 2);
-  clad(roof);
+  const monoPitch = (x1: number, x2: number, z1: number, z2: number, low: number, high: number, falls: "+z" | "+x") => {
+    const alongZ = falls === "+z";
+    const run = alongZ ? z2 - z1 : x2 - x1;
+    const pitch = Math.atan((high - low) / run);
+    const slope = (run + 2 * OVER) / Math.cos(pitch);
+    const across = (alongZ ? x2 - x1 : z2 - z1) + 2 * OVER;
+    const geo = alongZ ? new THREE.BoxGeometry(across, 0.28, slope) : new THREE.BoxGeometry(slope, 0.28, across);
+    geo.translate(0, 0.14, 0);
+    metricUV(geo, TILE.tiles);
+    // The tile courses run across the slope: along x for a roof falling towards +z.
+    if (alongZ) {
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+    }
+    const roof = solid(geo, [mat.white, mat.white, mat.tiles, mat.white, mat.white, mat.white]);
+    if (alongZ) roof.rotation.x = pitch;
+    else roof.rotation.z = -pitch;
+    roof.position.set((x1 + x2) / 2, ROOF + (low + high) / 2, (z1 + z2) / 2);
+    clad(roof);
+  };
+  monoPitch(TALL.x1, TALL.x2, TALL.z1, TALL.z2, low, high, "+z");
+  monoPitch(B.x1, B.x2, B.z1, B.z2, bLow, bHigh, "+x");
 
   // Parapets round the flat roofs.
   const P = 0.5;
   const PT = 0.25;
   const parapet = (x1: number, z1: number, x2: number, z2: number) => clad(span(mat.sand, [x1, ROOF, z1], [x2, ROOF + P, z2]));
-  parapet(A.x1 - HW, A.z1 - HW, B.x2 + HW, A.z1 - HW + PT);
+  parapet(A.x1 - HW, A.z1 - HW, A.x2, A.z1 - HW + PT);
   parapet(A.x1 - HW, A.z1 - HW, A.x1 - HW + PT, A.z2 + HW);
   parapet(A.x1 - HW, A.z2 + HW - PT, TALL.x1, A.z2 + HW);
-  parapet(B.x1, B.z2 - HW, B.x2 + HW, B.z2 - HW + PT);
-  parapet(B.x2 + HW - PT, B.z1 - HW, B.x2 + HW, B.z2 + HW);
 
   // A white frame round a balcony: floor band, top band, and posts; the railing goes in later.
   const houseRail: THREE.BufferGeometry[] = [];
@@ -463,27 +493,19 @@ export function createHouse(): House {
     railing(houseRail, [x1 + 0.45, z2 - 0.2], [x2 - 0.5, z2 - 0.2], Y1 + 0.05, 1.0, 6, 1.4);
     railing(houseRail, [x1 + 0.2, z1], [x1 + 0.2, z2 - 0.45], Y1 + 0.05, 1.0, 6, 1.4);
   }
-  // Right frame, on the street side of the back volume: a closed white room at the patio end
-  // with a small square window, and an open balcony beyond it.
-  const smallWindow: THREE.Object3D[] = [];
+  // Right frame, on the back wing's street face: an open balcony, its floor running on past
+  // the wing towards the front door.
   {
-    const [x1, x2, z1, z2] = [B.x2 + HW, B.x2 + 1.9, B.z1 - 0.35, B.z2 + 0.35];
-    const room = -2.5; // the closed part runs from here to z2
+    const [x1, x2, z1, z2] = [B.x2 + HW, B.x2 + 1.9, B.z1 - 0.35, B.z2 + 0.7];
+    const top = ROOF - TOPB + 0.4;
     clad(span(mat.white, [x1, Y1 - BAND, z1], [x2, Y1 + 0.05, z2]));
-    clad(span(mat.white, [x1 - HW, ROOF - TOPB + 0.4, z1], [x2, ROOF + 0.4, z2]));
-    clad(span(mat.white, [x1, Y1 + 0.05, room], [x2, ROOF - TOPB + 0.4, z2]));
-    clad(span(mat.white, [x2 - 0.4, Y1 + 0.05, z1], [x2, ROOF - TOPB + 0.4, z1 + 0.4]));
-    // A sand-coloured inset with the small window, on the room's street face.
-    const inset = clad(span(mat.sand, [x2, Y1 + 0.55, room + 0.45], [x2 + 0.03, ROOF - TOPB - 0.1, z2 - 0.45], TILE.render, false));
-    const win = new THREE.Group();
-    win.position.set(x2 + 0.04, Y1 + 1.6, (room + z2) / 2);
-    win.rotation.y = Math.PI / 2;
-    const glass = bunch();
-    glazing(glass, 0, 0, 0.75, 0.75, 1, 1);
-    glass.into(win, false);
-    group.add(win);
-    smallWindow.push(win, inset);
-    railing(houseRail, [x2 - 0.2, z1 + 0.4], [x2 - 0.2, room], Y1 + 0.05, 1.0, 6, 1.4);
+    clad(span(mat.white, [x1 - HW, top, z1], [x2, ROOF + 0.4, z2]));
+    clad(span(mat.white, [x2 - 0.4, Y1 + 0.05, z1], [x2, top, z1 + 0.4]));
+    clad(span(mat.white, [x2 - 0.4, Y1 + 0.05, z2 - 0.4], [x2, top, z2]));
+    railing(houseRail, [x2 - 0.2, z1 + 0.4], [x2 - 0.2, z2 - 0.4], Y1 + 0.05, 1.0, 6, 1.4);
+    railing(houseRail, [x1, z2 - 0.2], [x2 - 0.4, z2 - 0.2], Y1 + 0.05, 1.0, 6, 1.4);
+    // A tall white fin standing clear of the wing's far corner.
+    clad(span(mat.white, [B.x2 - 0.6, 0, B.z1 - 1.1], [B.x2 + 0.05, ROOF, B.z1 - HW]));
   }
   const houseRailMesh = plain(mergeGeometries(houseRail), mat.frame);
   houseRail.forEach((g) => g.dispose());
@@ -515,7 +537,9 @@ export function createHouse(): House {
   flat(mat.lawn, PLOT.x1, PLOT.z1, PLOT.x2, PLOT.z2, 0.04, TILE.lawn);
   flat(mat.paving, GATES.front[0], 0.5, GATES.front[1], PLOT.z2, 0.05, TILE.paving);
   flat(mat.paving, B.x2, GATES.side[0], PLOT.x2, GATES.side[1], 0.05, TILE.paving);
-  flat(mat.paving, 3.0, 0.4, 8.6, 5.0, 0.05, TILE.paving);
+  flat(mat.paving, 3.0, 1.0, 8.6, 5.0, 0.05, TILE.paving);
+  // The path from the garden gate to the front door.
+  flat(mat.paving, A.x2 + HW, GATES.door[0], PLOT.x2, GATES.door[1], 0.06, TILE.paving);
   plant(span(mat.terrace, [-4.7, 0, A.z2 + HW], [0.9, FOUND, A.z2 + 2.6], TILE.paving), "flat");
   plant(span(mat.terrace, [B.x2 + HW, 0, -4.8], [B.x2 + 2.5, FOUND, -1.3], TILE.paving), "flat");
 
@@ -532,15 +556,34 @@ export function createHouse(): House {
   };
   plotRun([PLOT.x1, PLOT.z2], [GATES.front[0], PLOT.z2]);
   plotRun([GATES.front[1], PLOT.z2], [PLOT.x2, PLOT.z2]);
-  plotRun([PLOT.x2, PLOT.z2], [PLOT.x2, GATES.side[1]]);
+  plotRun([PLOT.x2, PLOT.z2], [PLOT.x2, GATES.door[1]]);
+  plotRun([PLOT.x2, GATES.door[0]], [PLOT.x2, GATES.side[1]]);
+  // A sliding railing gate across the side drive.
+  railing(plotRail, [PLOT.x2 + 0.15, GATES.side[0]], [PLOT.x2 + 0.15, GATES.side[1]], 0.08, 1.5, 7, 1.4);
   plotRun([PLOT.x2, GATES.side[0]], [PLOT.x2, PLOT.z1]);
   plotRun([PLOT.x2, PLOT.z1], [PLOT.x1, PLOT.z1]);
   plotRun([PLOT.x1, PLOT.z1], [PLOT.x1, PLOT.z2]);
   plant(plain(metricUV(mergeGeometries(wallParts), TILE.render), mat.sand), "rise");
   plant(plain(mergeGeometries(plotRail), mat.frame), "rise");
   [...wallParts, ...plotRail].forEach((g) => g.dispose());
-  // A planter between the back volume's terrace and the patio.
-  plant(span(mat.sand, [5.4, 0, -0.9], [8.6, 0.55, -0.2], TILE.render, false), "rise");
+  // A bistro table, two chairs and a potted plant on the back wing's terrace.
+  {
+    const set = new THREE.Group();
+    set.position.set(6.4, FOUND, -3.1);
+    const parts: THREE.BufferGeometry[] = [
+      boxBetween([-0.3, 0.7, -0.3], [0.3, 0.74, 0.3]),
+      boxBetween([-0.03, 0, -0.03], [0.03, 0.7, 0.03]),
+    ];
+    for (const [cz, back] of [[-0.65, -1], [0.65, 1]]) {
+      parts.push(boxBetween([-0.2, 0.43, cz - 0.2], [0.2, 0.47, cz + 0.2]));
+      parts.push(boxBetween([-0.2, 0.47, cz + back * 0.18], [0.2, 0.9, cz + back * 0.21]));
+      for (const sx of [-0.2, 0.18]) parts.push(boxBetween([sx, 0, cz - 0.2], [sx + 0.02, 0.45, cz + 0.2]));
+    }
+    set.add(plain(mergeGeometries(parts), mat.frame));
+    parts.forEach((g) => g.dispose());
+    plant(set, "pop");
+    plant(span(mat.sand, [6.95, FOUND, -1.95], [7.35, FOUND + 0.45, -1.55], TILE.render, false), "rise");
+  }
 
   // Distant hills beyond the field.
   for (const [x, z, sx, sy, sz] of [
@@ -559,7 +602,7 @@ export function createHouse(): House {
   // Patio table, chairs and a green umbrella.
   {
     const set = new THREE.Group();
-    set.position.set(5.9, 0.05, 2.7);
+    set.position.set(5.9, 0.05, 3.0);
     const table: THREE.BufferGeometry[] = [boxBetween([-0.85, 0.72, -0.45], [0.85, 0.78, 0.45])];
     for (const sx of [-0.7, 0.7]) table.push(boxBetween([sx - 0.04, 0, -0.35], [sx + 0.04, 0.72, 0.35]));
     // Slim dark chairs: seat, back and two side frames each.
@@ -623,8 +666,8 @@ export function createHouse(): House {
   shrub(9.3, 8.6, 0.7);
   shrub(-3.2, 9.7, 0.55, 0, true);
   shrub(2.6, 9.6, 0.5, 0, true);
-  shrub(6.0, -0.55, 0.5, 0.55);
-  shrub(7.6, -0.55, 0.55, 0.55, true);
+  shrub(7.15, -1.75, 0.35, FOUND + 0.45);
+  shrub(8.3, -1.05, 0.55, 0, true);
   shrub(-9.2, -1, 0.8);
   shrub(-1.5, -8.8, 0.9);
   tree(1.0, 8.4, 5.6, 1.6, true);
@@ -657,7 +700,6 @@ export function createHouse(): House {
       }
       walls.forEach((w) => grow(w, s.walls, "y"));
       cladding.forEach((c) => grow(c, s.roof, "y"));
-      smallWindow.forEach((w) => (w.visible = s.roof >= 1));
       houseRailMesh.visible = s.glass > 0;
       mat.glass.opacity = GLASS_OPACITY * s.glass;
       // The drawing sheet turns into a field; the plot fills in from the ground up, one thing after another.

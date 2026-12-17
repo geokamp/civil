@@ -198,13 +198,17 @@ export function ColourHouse() {
         <circle cx={X(8.4) - 36} cy={Y(5.2)} r="38" />
       </g>
 
-      {/* Back volume, set back from the street: glass door below, window above */}
-      {box(1.33, 0, 5.17, 7.3, "#cbbda3")}
+      {/* Back wing, set back from the street: three storeys, its roof falling to the right */}
+      <path d={`M${X(1.33)} ${Y(0)}H${X(5.17)}V${Y(9.1)}L${X(1.33)} ${Y(9.8)}Z`} fill="#cbbda3" />
+      <path d={`M${X(0.9)} ${Y(9.9)}L${X(5.6)} ${Y(9.0)}V${Y(9.28)}L${X(0.9)} ${Y(10.18)}Z`} fill={white} />
       {frame(2.4, 0.4, 4.4, 2.9, 2)}
       {frame(2.6, 4.5, 4.2, 5.9, 2)}
-      {/* Right white frame, seen end-on */}
-      {box(5.17, 3.0, 6.9, 7.2, white)}
+      {/* Right white frame, seen end-on: floor and top bands, the end post and the side railing */}
+      {box(5.17, 3.0, 6.9, 3.65, white)}
+      {box(5.17, 6.35, 6.9, 7.2, white)}
+      {box(6.5, 3.65, 6.9, 6.35, white)}
       {box(5.17, 2.9, 6.9, 3.0, "rgba(0,0,0,0.14)")}
+      {railing(5.17, 6.5, 3.65, 0.65)}
 
       {/* Tall block with its mono-pitch roof rising away from the street */}
       {box(-3.95, 9.68, 1.95, 10.88, "url(#h-tiles)")}
