@@ -128,26 +128,44 @@ function LineDrawing() {
 }
 
 export function ColourHouse() {
-  // Front elevation of the 3D hero's house, at about 38 px per metre; ground line at y=500.
-  const frame = (x: number, y: number, w: number, h: number, cols: number, rows: number) => (
-    <g>
-      <rect x={x} y={y} width={w} height={h} fill="url(#h-glass)" />
-      <rect x={x} y={y} width={w} height={h} fill="url(#h-glare)" />
-      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#1e2124" strokeWidth="3" />
-      {Array.from({ length: cols - 1 }, (_, i) => (
-        <path key={`c${i}`} d={`M${x + (w * (i + 1)) / cols} ${y}V${y + h}`} stroke="#1e2124" strokeWidth="2" />
+  // Street elevation of the 3D hero's house, at 38 px per metre; ground line at y=500.
+  const X = (m: number) => 400 + (m - 0.7) * 38;
+  const Y = (m: number) => 500 - m * 38;
+  const box = (x1: number, y1: number, x2: number, y2: number, fill: string) => (
+    <rect x={X(x1)} y={Y(y2)} width={X(x2) - X(x1)} height={Y(y1) - Y(y2)} fill={fill} />
+  );
+  const frame = (x1: number, y1: number, x2: number, y2: number, cols: number) => {
+    const [x, y, w, h] = [X(x1), Y(y2), X(x2) - X(x1), Y(y1) - Y(y2)];
+    return (
+      <g>
+        <rect x={x} y={y} width={w} height={h} fill="url(#h-glass)" />
+        <rect x={x} y={y} width={w} height={h} fill="url(#h-glare)" />
+        <rect x={x} y={y} width={w} height={h} fill="none" stroke="#2a2c2f" strokeWidth="3" />
+        {Array.from({ length: cols - 1 }, (_, i) => (
+          <path key={i} d={`M${x + (w * (i + 1)) / cols} ${y}V${y + h}`} stroke="#2a2c2f" strokeWidth="2" />
+        ))}
+      </g>
+    );
+  };
+  /** Dark posts and horizontal bars between two x positions, from y to y + 1 m. */
+  const railing = (x1: number, x2: number, y: number, step: number) => (
+    <g fill="#2a2c2f">
+      {Array.from({ length: 5 }, (_, j) => (
+        <rect key={`b${j}`} x={X(x1)} y={Y(y + ((j + 1) * 1) / 5)} width={X(x2) - X(x1)} height="2.5" />
       ))}
-      {Array.from({ length: rows - 1 }, (_, i) => (
-        <path key={`r${i}`} d={`M${x} ${y + (h * (i + 1)) / rows}H${x + w}`} stroke="#1e2124" strokeWidth="2" />
+      {Array.from({ length: Math.round((x2 - x1) / step) + 1 }, (_, i) => (
+        <rect key={`p${i}`} x={X(x1 + i * step) - 1.5} y={Y(y + 1)} width="3" height="38" />
       ))}
     </g>
   );
+  const sand = "#d8cbb2";
+  const white = "#f1f0ec";
   return (
     <svg viewBox={VB} className="absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#c7d8ea" />
-          <stop offset="0.6" stopColor="#eef1f2" />
+          <stop offset="0.7" stopColor="#eef1f2" />
         </linearGradient>
         <linearGradient id="h-glass" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#6c7f8d" />
@@ -158,87 +176,82 @@ export function ColourHouse() {
           <stop offset="0.5" stopColor="#fff" stopOpacity="0.3" />
           <stop offset="0.62" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        <pattern id="h-timber" width="40" height="13" patternUnits="userSpaceOnUse">
-          <rect width="40" height="13" fill="#9a6a45" />
-          <path d="M0 12.5H40" stroke="#5e3e28" strokeOpacity="0.55" />
-          <path d="M0 5H40" stroke="#c18e62" strokeOpacity="0.35" />
-        </pattern>
-        <pattern id="h-stone" width="48" height="36" patternUnits="userSpaceOnUse">
-          <rect width="48" height="36" fill="#4a4c4e" />
-          <g fill="#a4a7a9">
-            <path d="M1 1H21L19 11H2Z" />
-            <path d="M23 1H47V10L25 11Z" fill="#8c8f92" />
-            <path d="M1 13H13L12 24H1Z" fill="#b8babc" />
-            <path d="M15 13H35L34 23H14Z" />
-            <path d="M37 12H47V24H36Z" fill="#7f8285" />
-            <path d="M1 26H25L24 35H2Z" fill="#909396" />
-            <path d="M27 25H47V35H26Z" fill="#b1b3b5" />
-          </g>
+        <pattern id="h-tiles" width="14" height="10" patternUnits="userSpaceOnUse">
+          <rect width="14" height="10" fill="#b8643f" />
+          <path d="M0 9.5H14M7 0V5M0 5V10M14 5V10" stroke="#7a3a24" strokeOpacity="0.6" />
         </pattern>
       </defs>
 
-      {/* Sky, trees and lawn */}
-      <rect width="800" height="500" fill="url(#h-sky)" />
+      {/* Sky, distant hills, field */}
+      <rect width="800" height="600" fill="url(#h-sky)" />
+      <ellipse cx="130" cy="430" rx="260" ry="34" fill="#56744a" opacity="0.55" />
+      <ellipse cx="640" cy="428" rx="300" ry="30" fill="#56744a" opacity="0.45" />
+      <rect y="420" width="800" height="80" fill="#93ad6c" />
+
+      {/* Big trees either side */}
       <g fill="#6c8957">
-        <rect x="88" y="330" width="9" height="170" fill="#6b5846" />
-        <circle cx="92" cy="320" r="62" />
-        <circle cx="130" cy="300" r="44" fill="#7b9762" />
-        <rect x="704" y="340" width="9" height="160" fill="#6b5846" />
-        <circle cx="708" cy="318" r="58" fill="#5d7b4c" />
-        <circle cx="672" cy="300" r="40" />
+        <rect x={X(-8.6) - 5} y={Y(5)} width="10" height={5 * 38} fill="#6b5846" />
+        <circle cx={X(-8.6)} cy={Y(6.1)} r="62" />
+        <circle cx={X(-8.6) + 38} cy={Y(5.4)} r="40" fill="#7b9762" />
+        <rect x={X(8.4) - 5} y={Y(4.8)} width="10" height={4.8 * 38} fill="#6b5846" />
+        <circle cx={X(8.4)} cy={Y(5.9)} r="58" fill="#5d7b4c" />
+        <circle cx={X(8.4) - 36} cy={Y(5.2)} r="38" />
       </g>
-      <rect y="500" width="800" height="100" fill="#9bb07c" />
-      <path d="M197 500H364L380 600H180Z" fill="#cfcdc6" />
-      <path d="M420 500H461L470 600H412Z" fill="#cfcdc6" />
-      <ellipse cx="410" cy="502" rx="260" ry="8" fill="#2b2f33" opacity="0.18" />
 
-      {/* Roof slab with the overhang over the glazed bay */}
-      <rect x="169" y="228" width="482" height="24" fill="#ecebe7" />
-      <rect x="169" y="250" width="482" height="4" fill="#000" opacity="0.08" />
+      {/* Back volume, set back from the street: glass door below, window above */}
+      {box(1.33, 0, 5.17, 7.3, "#cbbda3")}
+      {frame(2.4, 0.4, 4.4, 2.9, 2)}
+      {frame(2.6, 4.5, 4.2, 5.9, 2)}
+      {/* Right white frame, seen end-on */}
+      {box(5.17, 3.0, 6.9, 7.2, white)}
+      {box(5.17, 2.9, 6.9, 3.0, "rgba(0,0,0,0.14)")}
 
-      {/* Upper floor: charcoal balcony wall with glass doors, white bay with a big window */}
-      <rect x="182" y="252" width="289" height="111" fill="#3b3e41" />
-      {frame(220, 268, 72, 95, 2, 1)}
-      {frame(330, 268, 69, 95, 2, 1)}
-      <rect x="520" y="252" width="124" height="111" fill="#ecebe7" />
-      {frame(528, 260, 106, 98, 3, 2)}
+      {/* Tall block with its mono-pitch roof rising away from the street */}
+      {box(-3.95, 9.68, 1.95, 10.88, "url(#h-tiles)")}
+      {box(-3.95, 9.4, 1.95, 9.68, white)}
+      {box(-3.67, 6.8, 1.67, 9.4, sand)}
+      {/* Main block */}
+      {box(-5.17, 0, 1.67, 7.3, sand)}
+      {box(-5.45, 0, 1.95, 0.4, "#b9bcb7")}
+      {frame(-3.9, 0.4, -0.6, 2.9, 3)}
+      {/* Recessed balcony wall, in shade, with a window and glass doors */}
+      {box(-5.0, 3.65, 1.17, 6.35, "#c4b69c")}
+      {frame(-4.6, 4.5, -3.8, 5.9, 1)}
+      {frame(-2.9, 3.6, -1.0, 6.0, 2)}
+      {/* Left white frame: floor band, top band, two posts, railing */}
+      {box(-5.45, 3.0, 1.67, 3.65, white)}
+      {box(-5.45, 6.35, 1.67, 7.2, white)}
+      {box(-5.45, 3.65, -5.0, 6.35, white)}
+      {box(1.17, 3.65, 1.67, 6.35, white)}
+      {box(-5.45, 2.9, 1.67, 3.0, "rgba(0,0,0,0.14)")}
+      {railing(-5.0, 1.17, 3.65, 1.4)}
 
-      {/* White frame around the balcony: top, left return and the deep band under it */}
-      <rect x="165" y="226" width="306" height="36" fill="#f3f2ee" />
-      <rect x="165" y="226" width="17" height="160" fill="#f3f2ee" />
-      <rect x="165" y="361" width="484" height="23" fill="#f3f2ee" />
-      <rect x="165" y="384" width="484" height="4" fill="#000" opacity="0.12" />
-      {/* Glass balustrade on small standoffs */}
-      <rect x="182" y="323" width="289" height="38" fill="#d6e4ea" opacity="0.35" />
-      <g fill="#1e2124">
-        {[196, 242, 288, 334, 380, 426].map((x) => (
-          <rect key={x} x={x} y="355" width="3" height="6" />
-        ))}
+      {/* Patio umbrella behind the wall */}
+      <path d={`M${X(4.4)} ${Y(2.35)}L${X(5.9)} ${Y(2.85)}L${X(7.4)} ${Y(2.35)}Z`} fill="#3f8a3c" />
+      <rect x={X(5.9) - 1.5} y={Y(2.35)} width="3" height={2.35 * 38} fill="#2a2c2f" />
+
+      {/* Young tree at the corner */}
+      <rect x={X(1.0) - 3} y={Y(3.4)} width="6" height={3.4 * 38} fill="#6b5846" />
+      <g fill="#8aa95f">
+        <circle cx={X(0.4)} cy={Y(3.6)} r="16" />
+        <circle cx={X(1.6)} cy={Y(3.8)} r="15" fill="#7f9e55" />
+        <circle cx={X(1.0)} cy={Y(4.5)} r="20" />
+        <circle cx={X(0.3)} cy={Y(5.0)} r="14" fill="#7f9e55" />
+        <circle cx={X(1.7)} cy={Y(5.1)} r="15" />
+        <circle cx={X(1.0)} cy={Y(5.6)} r="14" fill="#7f9e55" />
       </g>
-      {/* A plant on the balcony */}
-      <rect x="196" y="343" width="18" height="18" fill="#3b3e41" />
-      <circle cx="205" cy="336" r="12" fill="#6c8957" />
 
-      {/* Ground floor: charcoal wall, timber garage and front door, glazed bay */}
-      <rect x="176" y="388" width="344" height="99" fill="#3b3e41" />
-      <rect x="197" y="390" width="167" height="95" fill="url(#h-timber)" />
-      <rect x="420" y="394" width="41" height="91" fill="#9a6a45" />
-      <path d="M428 394V485M436 394V485M444 394V485M452 394V485" stroke="#5e3e28" strokeOpacity="0.35" />
-      <rect x="453" y="428" width="2" height="18" fill="#1e2124" />
-      {frame(522, 390, 116, 95, 3, 2)}
-      <rect x="168" y="485" width="484" height="15" fill="#b9bcb7" />
-
-      {/* Stone column, full height */}
-      <rect x="471" y="211" width="49" height="289" fill="url(#h-stone)" />
-
-      {/* Shrubs */}
+      {/* Plot wall with its railing, a gap for the drive, and the pavement */}
+      {box(-10, 0, -8.8, 0.6, sand)}
+      {box(-5.6, 0, 10, 0.6, sand)}
+      {railing(-10, -8.8, 0.6, 1.2)}
+      {railing(-5.6, 10, 0.6, 1.8)}
       <g fill="#6c8957">
-        <circle cx="160" cy="488" r="18" />
-        <circle cx="392" cy="492" r="11" fill="#7b9762" />
-        <circle cx="545" cy="492" r="13" />
-        <circle cx="600" cy="490" r="16" fill="#5d7b4c" />
-        <circle cx="668" cy="488" r="20" fill="#7b9762" />
+        <circle cx={X(-3.2)} cy={Y(0.9)} r="16" />
+        <circle cx={X(2.6)} cy={Y(0.85)} r="14" fill="#7b9762" />
       </g>
+      <rect y="500" width="800" height="100" fill="#dad7cf" />
+      <rect y="540" width="800" height="60" fill="#7d8083" />
     </svg>
   );
 }

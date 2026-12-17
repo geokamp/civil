@@ -31,22 +31,22 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   const scene = new THREE.Scene();
   const sky = skyTexture(SKY, HORIZON, 0.32);
   scene.background = sky;
-  scene.fog = new THREE.Fog(HORIZON, 45, 120);
+  scene.fog = new THREE.Fog(HORIZON, 70, 300);
 
-  // A little lower than a plan view, so a band of sky shows above the house.
-  const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 300);
-  camera.position.set(-13, 10.5, 34);
-  const target = new THREE.Vector3(0.6, 4.3, 1.2);
+  // A high three-quarter view from across the street corner, as in the client's photo.
+  const camera = new THREE.PerspectiveCamera(38, 4 / 3, 1, 500);
+  camera.position.set(20, 8.6, 23);
+  const target = new THREE.Vector3(0.4, 4.3, 0.2);
   camera.lookAt(target);
 
   // Sky light does the soft fill (no reflection map: it cost too much on phones).
   scene.add(new THREE.HemisphereLight("#eef4fb", "#d6d2c6", 2.1));
   const sun = new THREE.DirectionalLight("#fff6ea", 2.6);
-  sun.position.set(12, 22, 20);
+  sun.position.set(2, 26, 26);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -21;
-  sun.shadow.camera.right = sun.shadow.camera.top = 21;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -24;
+  sun.shadow.camera.right = sun.shadow.camera.top = 24;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 90;
   sun.shadow.bias = -0.0004;

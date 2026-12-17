@@ -37,75 +37,70 @@ function surface(c: HTMLCanvasElement): Surface {
   return { map: make(true), bump: make(false) };
 }
 
+/** Adds per-pixel grain to what is on the canvas: `grain(rand)` returns the brightness shift for one pixel. */
+function grain(g: CanvasRenderingContext2D, size: number, grainAt: () => number) {
+  const img = g.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const k = grainAt();
+    d[i] += k;
+    d[i + 1] += k;
+    d[i + 2] += k;
+  }
+  g.putImageData(img, 0, 0);
+}
+
 /** Fine trowelled render: base colour with soft speckle. */
 export function renderSurface(base: string, seed: number, size = 512): Surface {
   const { c, g } = canvas(size);
   const r = rng(seed);
   g.fillStyle = base;
   g.fillRect(0, 0, size, size);
-  for (let i = 0; i < size * size * 0.06; i++) {
-    const light = r() > 0.5;
-    g.fillStyle = light ? `rgba(255,255,255,${0.05 + r() * 0.07})` : `rgba(0,0,0,${0.04 + r() * 0.06})`;
-    const s = 1 + r() * 2.2;
-    g.fillRect(r() * size, r() * size, s, s);
+  // Mostly a faint grain, with the odd lighter or darker speck of sand.
+  grain(g, size, () => {
+    const n = r();
+    return n < 0.06 ? 14 + r() * 10 : n > 0.94 ? -12 - r() * 10 : (r() - 0.5) * 6;
+  });
+  return surface(c);
+}
+
+/**
+ * Clay roof tiles: courses run down the texture's x axis (the roof's slope), each tile
+ * shaded so it reads as overlapping the one below, with a little colour variation.
+ */
+export function tileSurface(seed: number, size = 256): Surface {
+  const { c, g } = canvas(size);
+  const r = rng(seed);
+  const courses = 8;
+  const rows = 6;
+  const cw = size / courses;
+  const th = size / rows;
+  g.fillStyle = "#7a3a24";
+  g.fillRect(0, 0, size, size);
+  for (let k = 0; k < courses; k++) {
+    const x0 = k * cw;
+    const shift = k % 2 ? th / 2 : 0;
+    for (let j = -1; j <= rows; j++) {
+      const y0 = j * th + shift;
+      const tone = Math.floor(r() * 26) - 13;
+      const grad = g.createLinearGradient(x0, 0, x0 + cw, 0);
+      grad.addColorStop(0, `rgb(${196 + tone},${110 + tone * 0.6},${74 + tone * 0.4})`);
+      grad.addColorStop(0.8, `rgb(${170 + tone},${88 + tone * 0.6},${58 + tone * 0.4})`);
+      grad.addColorStop(1, `rgb(${120 + tone},${58 + tone * 0.5},${38 + tone * 0.3})`);
+      g.fillStyle = grad;
+      g.fillRect(x0 + 1, y0 + 1, cw - 2, th - 2);
+    }
   }
   return surface(c);
 }
 
-/** Dry-stacked stone: irregular, angular grey stones of mixed sizes with dark joints. */
-export function stoneSurface(seed: number, size = 512): Surface {
+/** Road asphalt: dark grey with light and dark aggregate. */
+export function asphaltSurface(seed: number, size = 256): Surface {
   const { c, g } = canvas(size);
   const r = rng(seed);
-  g.fillStyle = "#4a4c4e";
+  g.fillStyle = "#7d8083";
   g.fillRect(0, 0, size, size);
-  // Courses of uneven height that add up to the tile, so it repeats without seams.
-  const raw = Array.from({ length: 7 }, () => 0.7 + r() * 0.6);
-  const sum = raw.reduce((a, b) => a + b, 0);
-  let y0 = 0;
-  for (const part of raw) {
-    const rh = (part / sum) * size;
-    let x = -r() * rh;
-    while (x < size) {
-      const w = rh * (0.7 + r() * 1.5);
-      const cx = x + w / 2;
-      const cy = y0 + rh / 2;
-      const pts: [number, number][] = [];
-      const n = 7 + Math.floor(r() * 3);
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2 + (r() - 0.5) * 0.5;
-        // Push the outline towards the cell's corners so neighbouring stones nearly touch.
-        const f = (0.92 + r() * 0.12) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)), 0.75);
-        pts.push([cx + Math.cos(a) * (w / 2 - 1.5) * Math.min(f, 1.18), cy + Math.sin(a) * (rh / 2 - 1.5) * Math.min(f, 1.12)]);
-      }
-      const tone = 98 + Math.floor(r() * 95);
-      const warm = Math.floor(r() * 12) - 6;
-      const grad = g.createLinearGradient(cx - w / 2, cy - rh / 2, cx + w / 2, cy + rh / 2);
-      grad.addColorStop(0, `rgb(${tone + 22 + warm},${tone + 22},${tone + 24 - warm})`);
-      grad.addColorStop(1, `rgb(${tone - 18 + warm},${tone - 18},${tone - 15 - warm})`);
-      // Draw with wrap-around so the tile repeats without seams.
-      for (const dx of [0, -size, size])
-        for (const dy of [0, -size, size]) {
-          g.save();
-          g.translate(dx, dy);
-          g.beginPath();
-          pts.forEach(([px, py], k) => (k ? g.lineTo(px, py) : g.moveTo(px, py)));
-          g.closePath();
-          g.fillStyle = grad;
-          g.fill();
-          g.strokeStyle = "rgba(20,20,22,0.35)";
-          g.lineWidth = 1.5;
-          g.stroke();
-          g.restore();
-        }
-      x += w;
-    }
-    y0 += rh;
-  }
-  // Fine grit over everything.
-  for (let i = 0; i < size * size * 0.05; i++) {
-    g.fillStyle = r() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.1)";
-    g.fillRect(r() * size, r() * size, 1.5, 1.5);
-  }
+  grain(g, size, () => (r() - 0.5) * 34);
   return surface(c);
 }
 
@@ -139,11 +134,20 @@ export function lawnSurface(seed: number, size = 256): Surface {
   const r = rng(seed);
   g.fillStyle = "#8ea56f";
   g.fillRect(0, 0, size, size);
-  for (let i = 0; i < size * size * 0.25; i++) {
-    const d = r() * 30 - 15;
-    g.fillStyle = `rgba(${110 + d},${140 + d},${85 + d},0.5)`;
-    g.fillRect(r() * size, r() * size, 1, 2);
+  const img = g.getImageData(0, 0, size, size);
+  const d = img.data;
+  // Short vertical blades: each shift carries on into the pixel below.
+  for (let x = 0; x < size; x++) {
+    let k = 0;
+    for (let y = 0; y < size; y++) {
+      if (r() < 0.5) k = (r() - 0.5) * 34;
+      const i = (y * size + x) * 4;
+      d[i] += k;
+      d[i + 1] += k;
+      d[i + 2] += k * 0.8;
+    }
   }
+  g.putImageData(img, 0, 0);
   return surface(c);
 }
 
