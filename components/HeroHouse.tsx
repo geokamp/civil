@@ -128,137 +128,117 @@ function LineDrawing() {
 }
 
 export function ColourHouse() {
+  // Front elevation of the 3D hero's house, at about 38 px per metre; ground line at y=500.
+  const frame = (x: number, y: number, w: number, h: number, cols: number, rows: number) => (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="url(#h-glass)" />
+      <rect x={x} y={y} width={w} height={h} fill="url(#h-glare)" />
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#1e2124" strokeWidth="3" />
+      {Array.from({ length: cols - 1 }, (_, i) => (
+        <path key={`c${i}`} d={`M${x + (w * (i + 1)) / cols} ${y}V${y + h}`} stroke="#1e2124" strokeWidth="2" />
+      ))}
+      {Array.from({ length: rows - 1 }, (_, i) => (
+        <path key={`r${i}`} d={`M${x} ${y + (h * (i + 1)) / rows}H${x + w}`} stroke="#1e2124" strokeWidth="2" />
+      ))}
+    </g>
+  );
   return (
     <svg viewBox={VB} className="absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#b8cfe4" />
-          <stop offset="1" stopColor="#eef2f1" />
+          <stop offset="0" stopColor="#c7d8ea" />
+          <stop offset="0.6" stopColor="#eef1f2" />
         </linearGradient>
         <linearGradient id="h-glass" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a9c3d6" />
-          <stop offset="1" stopColor="#557590" />
+          <stop offset="0" stopColor="#6c7f8d" />
+          <stop offset="1" stopColor="#33424d" />
         </linearGradient>
-        <linearGradient id="h-wall" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#f6f1e8" />
-          <stop offset="1" stopColor="#e9e1d3" />
-        </linearGradient>
-        <linearGradient id="h-roof" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#a65a3e" />
-          <stop offset="1" stopColor="#8d4a33" />
-        </linearGradient>
-        <pattern id="h-tiles" width="24" height="14" patternUnits="userSpaceOnUse">
-          <path d="M0 13.5H24" stroke="#6f3826" strokeOpacity="0.45" />
-          <path d="M12 0V14" stroke="#6f3826" strokeOpacity="0.18" />
-        </pattern>
-        <pattern id="h-slats" width="8" height="6" patternUnits="userSpaceOnUse">
-          <rect width="8" height="6" fill="#4b776d" />
-          <path d="M0 5.5H8" stroke="#2f5249" strokeOpacity="0.6" />
-        </pattern>
-        <radialGradient id="h-sun" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#fff8e1" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#fff8e1" stopOpacity="0" />
-        </radialGradient>
         <linearGradient id="h-glare" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0.35" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0.45" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.3" />
           <stop offset="0.62" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
+        <pattern id="h-timber" width="40" height="13" patternUnits="userSpaceOnUse">
+          <rect width="40" height="13" fill="#9a6a45" />
+          <path d="M0 12.5H40" stroke="#5e3e28" strokeOpacity="0.55" />
+          <path d="M0 5H40" stroke="#c18e62" strokeOpacity="0.35" />
+        </pattern>
+        <pattern id="h-stone" width="48" height="36" patternUnits="userSpaceOnUse">
+          <rect width="48" height="36" fill="#4a4c4e" />
+          <g fill="#a4a7a9">
+            <path d="M1 1H21L19 11H2Z" />
+            <path d="M23 1H47V10L25 11Z" fill="#8c8f92" />
+            <path d="M1 13H13L12 24H1Z" fill="#b8babc" />
+            <path d="M15 13H35L34 23H14Z" />
+            <path d="M37 12H47V24H36Z" fill="#7f8285" />
+            <path d="M1 26H25L24 35H2Z" fill="#909396" />
+            <path d="M27 25H47V35H26Z" fill="#b1b3b5" />
+          </g>
+        </pattern>
       </defs>
 
-      {/* Sky and sun */}
+      {/* Sky, trees and lawn */}
       <rect width="800" height="500" fill="url(#h-sky)" />
-      <circle cx="660" cy="110" r="90" fill="url(#h-sun)" />
-      <g fill="#fff" opacity="0.7">
-        <ellipse cx="150" cy="110" rx="60" ry="14" />
-        <ellipse cx="190" cy="100" rx="40" ry="16" />
+      <g fill="#6c8957">
+        <rect x="88" y="330" width="9" height="170" fill="#6b5846" />
+        <circle cx="92" cy="320" r="62" />
+        <circle cx="130" cy="300" r="44" fill="#7b9762" />
+        <rect x="704" y="340" width="9" height="160" fill="#6b5846" />
+        <circle cx="708" cy="318" r="58" fill="#5d7b4c" />
+        <circle cx="672" cy="300" r="40" />
       </g>
-      {/* Distant hills */}
-      <path d="M0 470C120 430 220 455 330 440S560 420 800 452V500H0Z" fill="#b9c4b4" opacity="0.7" />
+      <rect y="500" width="800" height="100" fill="#9bb07c" />
+      <path d="M197 500H364L380 600H180Z" fill="#cfcdc6" />
+      <path d="M420 500H461L470 600H412Z" fill="#cfcdc6" />
+      <ellipse cx="410" cy="502" rx="260" ry="8" fill="#2b2f33" opacity="0.18" />
 
-      {/* Ground */}
-      <rect y="500" width="800" height="100" fill="#cdbfa3" />
-      <rect y="500" width="800" height="10" fill="#9aab7f" />
-      <ellipse cx="420" cy="512" rx="250" ry="10" fill="#3d3a33" opacity="0.18" />
+      {/* Roof slab with the overhang over the glazed bay */}
+      <rect x="169" y="228" width="482" height="24" fill="#ecebe7" />
+      <rect x="169" y="250" width="482" height="4" fill="#000" opacity="0.08" />
 
-      {/* Cypress (left) */}
-      <path d="M108 500C92 430 96 330 118 262C140 330 144 430 128 500Z" fill="#3e5c40" />
-      <path d="M118 262C130 330 134 430 128 500H118Z" fill="#2f4a33" />
-      {/* Olive tree (right) */}
-      <rect x="700" y="430" width="10" height="72" fill="#6d5a45" />
-      <g fill="#7f9566">
-        <circle cx="690" cy="420" r="34" />
-        <circle cx="725" cy="405" r="30" />
-        <circle cx="712" cy="440" r="28" fill="#6c8456" />
+      {/* Upper floor: charcoal balcony wall with glass doors, white bay with a big window */}
+      <rect x="182" y="252" width="289" height="111" fill="#3b3e41" />
+      {frame(220, 268, 72, 95, 2, 1)}
+      {frame(330, 268, 69, 95, 2, 1)}
+      <rect x="520" y="252" width="124" height="111" fill="#ecebe7" />
+      {frame(528, 260, 106, 98, 3, 2)}
+
+      {/* White frame around the balcony: top, left return and the deep band under it */}
+      <rect x="165" y="226" width="306" height="36" fill="#f3f2ee" />
+      <rect x="165" y="226" width="17" height="160" fill="#f3f2ee" />
+      <rect x="165" y="361" width="484" height="23" fill="#f3f2ee" />
+      <rect x="165" y="384" width="484" height="4" fill="#000" opacity="0.12" />
+      {/* Glass balustrade on small standoffs */}
+      <rect x="182" y="323" width="289" height="38" fill="#d6e4ea" opacity="0.35" />
+      <g fill="#1e2124">
+        {[196, 242, 288, 334, 380, 426].map((x) => (
+          <rect key={x} x={x} y="355" width="3" height="6" />
+        ))}
       </g>
+      {/* A plant on the balcony */}
+      <rect x="196" y="343" width="18" height="18" fill="#3b3e41" />
+      <circle cx="205" cy="336" r="12" fill="#6c8957" />
 
-      {/* Chimney */}
-      <rect x="486" y="166" width="28" height="60" fill="#ece5d8" />
-      <rect x="482" y="160" width="36" height="8" fill="#d6ccbb" />
+      {/* Ground floor: charcoal wall, timber garage and front door, glazed bay */}
+      <rect x="176" y="388" width="344" height="99" fill="#3b3e41" />
+      <rect x="197" y="390" width="167" height="95" fill="url(#h-timber)" />
+      <rect x="420" y="394" width="41" height="91" fill="#9a6a45" />
+      <path d="M428 394V485M436 394V485M444 394V485M452 394V485" stroke="#5e3e28" strokeOpacity="0.35" />
+      <rect x="453" y="428" width="2" height="18" fill="#1e2124" />
+      {frame(522, 390, 116, 95, 3, 2)}
+      <rect x="168" y="485" width="484" height="15" fill="#b9bcb7" />
 
-      {/* Walls */}
-      <rect x="200" y="262" width="400" height="238" fill="url(#h-wall)" />
-      <rect x="200" y="262" width="400" height="22" fill="#000" opacity="0.08" />
-      <rect x="200" y="376" width="400" height="8" fill="#e0d7c6" />
-      <rect x="200" y="488" width="400" height="12" fill="#d8cfbe" />
+      {/* Stone column, full height */}
+      <rect x="471" y="211" width="49" height="289" fill="url(#h-stone)" />
 
-      {/* Roof */}
-      <path d="M176 262L400 148L624 262Z" fill="url(#h-roof)" />
-      <path d="M176 262L400 148L624 262Z" fill="url(#h-tiles)" />
-      <path d="M170 262H630V270H170Z" fill="#f2ede4" />
-
-      {/* Windows with shutters */}
-      {[
-        [240, 292, 60],
-        [500, 292, 60],
-        [240, 412, 58],
-        [500, 412, 58],
-      ].map(([x, y, h]) => (
-        <g key={`${x}-${y}`}>
-          <rect x={x - 22} y={y} width="20" height={h} fill="url(#h-slats)" />
-          <rect x={x + 62} y={y} width="20" height={h} fill="url(#h-slats)" />
-          <rect x={x} y={y} width="60" height={h} fill="#e4dccd" />
-          <rect x={x + 4} y={y + 4} width="52" height={h - 8} fill="url(#h-glass)" />
-          <rect x={x + 4} y={y + 4} width="52" height={h - 8} fill="url(#h-glare)" />
-          <path d={`M${x + 30} ${y + 4}V${y + h - 4}`} stroke="#e4dccd" strokeWidth="3" />
-          <rect x={x - 4} y={y + h} width="68" height="6" fill="#d9d0bf" />
-        </g>
-      ))}
-
-      {/* Balcony door, slab and railing */}
-      <rect x="372" y="296" width="56" height="76" fill="#e4dccd" />
-      <rect x="376" y="300" width="48" height="72" fill="url(#h-glass)" />
-      <rect x="376" y="300" width="48" height="72" fill="url(#h-glare)" />
-      <path d="M400 300V372" stroke="#e4dccd" strokeWidth="3" />
-      <rect x="326" y="372" width="148" height="12" fill="#ddd4c3" />
-      <rect x="326" y="384" width="148" height="4" fill="#000" opacity="0.12" />
-      <g stroke="#2b2f33" strokeWidth="2">
-        <path d="M326 336H474" strokeWidth="3" />
-        <path d="M332 372V336M352 372V336M372 372V336M428 372V336M448 372V336M468 372V336" />
+      {/* Shrubs */}
+      <g fill="#6c8957">
+        <circle cx="160" cy="488" r="18" />
+        <circle cx="392" cy="492" r="11" fill="#7b9762" />
+        <circle cx="545" cy="492" r="13" />
+        <circle cx="600" cy="490" r="16" fill="#5d7b4c" />
+        <circle cx="668" cy="488" r="20" fill="#7b9762" />
       </g>
-      {/* Flower pots on the balcony */}
-      <g>
-        <rect x="338" y="360" width="14" height="12" fill="#b5674a" />
-        <circle cx="345" cy="354" r="9" fill="#6f8f4e" />
-        <circle cx="341" cy="350" r="3" fill="#d9577a" />
-        <rect x="448" y="360" width="14" height="12" fill="#b5674a" />
-        <circle cx="455" cy="354" r="9" fill="#6f8f4e" />
-      </g>
-
-      {/* Front door */}
-      <rect x="370" y="412" width="60" height="88" fill="#e4dccd" />
-      <rect x="374" y="416" width="52" height="84" fill="#7a5236" />
-      <path d="M400 416V500" stroke="#5e3e28" strokeWidth="2" />
-      <g fill="none" stroke="#5e3e28" strokeWidth="1.5">
-        <rect x="380" y="424" width="14" height="30" />
-        <rect x="406" y="424" width="14" height="30" />
-        <rect x="380" y="462" width="14" height="30" />
-        <rect x="406" y="462" width="14" height="30" />
-      </g>
-      <circle cx="395" cy="460" r="2" fill="#d8b56a" />
-      <rect x="362" y="500" width="76" height="8" fill="#bdb3a2" />
-      {/* Wall lamp */}
-      <rect x="440" y="420" width="6" height="12" fill="#2b2f33" />
     </svg>
   );
 }

@@ -1,11 +1,14 @@
 import * as THREE from "three";
 import { buildState, swayAngle, createClock, BUILD_MS } from "@/lib/build-timeline";
 import { createHouse } from "./house";
+import { skyTexture } from "./textures";
 
 export type SceneOptions = { reduced: boolean; interactive: boolean; onDone(): void; onRestart(): void; onFail(): void };
 export type SceneHandle = { dispose(): void };
 
-const BG = "#f7f7f5";
+// Soft sky in the site's colours: pale blue above, fading to the paper colour at the horizon.
+const SKY = "#c7d8ea";
+const HORIZON = "#eef1f2";
 
 /**
  * Mounts the 3D hero into `host` and plays the build. Throws when WebGL can't be used.
@@ -15,8 +18,10 @@ const BG = "#f7f7f5";
 export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(BG);
+  renderer.setClearColor(HORIZON);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
@@ -24,23 +29,26 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.Fog(BG, 48, 90);
+  const sky = skyTexture(SKY, HORIZON, 0.32);
+  scene.background = sky;
+  scene.fog = new THREE.Fog(HORIZON, 45, 120);
 
-  const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 200);
-  camera.position.set(-23, 16.5, 31);
-  const target = new THREE.Vector3(0.4, 3.2, 0.6);
+  // A little lower than a plan view, so a band of sky shows above the house.
+  const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 300);
+  camera.position.set(-13, 10.5, 34);
+  const target = new THREE.Vector3(0.6, 4.3, 1.2);
   camera.lookAt(target);
 
-  scene.add(new THREE.HemisphereLight("#ffffff", "#d9d6cf", 1.7));
-  const sun = new THREE.DirectionalLight("#ffffff", 2.2);
+  // Sky light does the soft fill (no reflection map: it cost too much on phones).
+  scene.add(new THREE.HemisphereLight("#eef4fb", "#d6d2c6", 2.1));
+  const sun = new THREE.DirectionalLight("#fff6ea", 2.6);
   sun.position.set(12, 22, 20);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -16;
-  sun.shadow.camera.right = sun.shadow.camera.top = 16;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -21;
+  sun.shadow.camera.right = sun.shadow.camera.top = 21;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 70;
+  sun.shadow.camera.far = 90;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   sun.shadow.intensity = 0;
@@ -189,6 +197,7 @@ export function mountScene(host: HTMLElement, opts: SceneOptions): SceneHandle {
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       house.dispose();
+      sky.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       canvas.remove();

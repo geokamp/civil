@@ -15,6 +15,8 @@ export type BuildState = {
   walls: number;
   glass: number;
   roof: number;
+  /** Lawn, hedges, shrubs and trees around the finished house. */
+  garden: number;
   /** Opacity of the blueprint lines on the ground. */
   lines: number;
   shadows: boolean;
@@ -45,6 +47,7 @@ export function buildState(ms: number): BuildState {
     walls: span(t, 3800, 4600),
     glass: span(t, 4300, 5000),
     roof: span(t, 4600, 5400),
+    garden: span(t, 5000, 5800),
     lines: 1 - 0.85 * span(t, 5200, BUILD_MS),
     shadows: t >= 5400,
     done: t >= BUILD_MS,

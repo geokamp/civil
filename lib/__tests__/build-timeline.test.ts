@@ -4,7 +4,7 @@ import { buildState, swayAngle, createClock, BUILD_MS, FLOORS } from "@/lib/buil
 describe("buildState", () => {
   it("starts empty", () => {
     const s = buildState(0);
-    expect([s.plan, s.foundation, s.walls, s.glass, s.roof]).toEqual([0, 0, 0, 0, 0]);
+    expect([s.plan, s.foundation, s.walls, s.glass, s.roof, s.garden]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(s.columns).toEqual([0, 0]);
     expect(s.lines).toBe(1);
     expect(s.done).toBe(false);
@@ -12,7 +12,7 @@ describe("buildState", () => {
   });
   it("ends complete with faint lines", () => {
     const s = buildState(BUILD_MS);
-    expect([s.plan, s.foundation, s.walls, s.glass, s.roof]).toEqual([1, 1, 1, 1, 1]);
+    expect([s.plan, s.foundation, s.walls, s.glass, s.roof, s.garden]).toEqual([1, 1, 1, 1, 1, 1]);
     expect([...s.columns, ...s.beams, ...s.slabs]).toEqual(Array(FLOORS * 3).fill(1));
     expect(s.lines).toBeCloseTo(0.15);
     expect(s.done && s.shadows).toBe(true);
@@ -29,11 +29,17 @@ describe("buildState", () => {
       if (s.walls > 0) expect(s.slabs[1]).toBe(1);
     }
   });
+  it("plants the garden only once the walls are up", () => {
+    for (let t = 0; t <= BUILD_MS; t += 50) {
+      const s = buildState(t);
+      if (s.garden > 0) expect(s.walls).toBe(1);
+    }
+  });
   it("never goes backwards", () => {
     let prev = buildState(0);
     for (let t = 10; t <= BUILD_MS; t += 10) {
       const s = buildState(t);
-      for (const k of ["plan", "foundation", "walls", "glass", "roof"] as const) expect(s[k]).toBeGreaterThanOrEqual(prev[k]);
+      for (const k of ["plan", "foundation", "walls", "glass", "roof", "garden"] as const) expect(s[k]).toBeGreaterThanOrEqual(prev[k]);
       s.columns.forEach((v, i) => expect(v).toBeGreaterThanOrEqual(prev.columns[i]));
       prev = s;
     }

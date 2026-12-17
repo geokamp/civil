@@ -68,6 +68,26 @@ async function distinctColours(page, locator) {
   }, b64);
 }
 const panel = (p) => p.locator("[data-hero-model]");
+// Colour make-up of the hero panel: how blue its top band is, and the share of garden-green pixels.
+async function panelPalette(page) {
+  const b64 = (await panel(page).screenshot()).toString("base64");
+  return page.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(img.width, img.height);
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    let blue = 0, n = 0, green = 0, all = 0;
+    const band = Math.floor(img.height * 0.08) * img.width * 4;
+    for (let i = 0; i < d.length; i += 16) {
+      const [r, gr, b] = [d[i], d[i + 1], d[i + 2]];
+      if (i < band) { blue += b - r; n++; }
+      if (gr > r + 12 && gr > b + 6) green++;
+      all++;
+    }
+    return { skyBlue: blue / n, green: green / all };
+  }, b64);
+}
 // Summed colour difference of sampled pixels between two PNG screenshots (base64), computed in the page.
 async function pixelDiff(page, a64, b64) {
   return page.evaluate(async ([a64, b64]) => {
@@ -458,6 +478,20 @@ const pages = ["/el/", "/en/", "/el/projects/", "/en/projects/", "/en/projects/b
     const n = await distinctColours(page, panel(page));
     assert(n > 40, `only ${n} colours`);
     await waitAttr(page, "data-build", "done", 9000);
+  });
+
+  await check("hero: soft sky above the house, and a garden once it is built", async () => {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/en/`);
+    await waitAttr(p, "data-hero-model", "3d");
+    const early = await panelPalette(p);
+    assert(early.green < 0.002, `garden before the build: ${(early.green * 100).toFixed(2)}% green`);
+    await waitAttr(p, "data-build", "done", 12000);
+    const done = await panelPalette(p);
+    assert(done.skyBlue > 8, `sky not blue: ${done.skyBlue.toFixed(1)}`);
+    assert(done.green > 0.02, `no garden: ${(done.green * 100).toFixed(2)}% green`);
+    await c.close();
   });
 
   await check("hero model turns after the build", async () => {
